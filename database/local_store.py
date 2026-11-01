@@ -191,6 +191,39 @@ class LocalDatabaseStore:
                 )
             """)
 
+            # 9. Digital Twin Events (Step 4)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS twin_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    event_id TEXT NOT NULL,
+                    timestamp TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    asset_id TEXT NOT NULL,
+                    severity TEXT NOT NULL,
+                    description TEXT,
+                    details TEXT,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
+            # 10. Digital Twin Decisions (Step 4)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS twin_decisions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    decision_id TEXT NOT NULL,
+                    timestamp TEXT NOT NULL,
+                    affected_asset TEXT NOT NULL,
+                    severity TEXT NOT NULL,
+                    detected_condition TEXT,
+                    recommended_action TEXT,
+                    reason TEXT,
+                    supporting_measurements TEXT,
+                    confidence REAL,
+                    status TEXT,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
             conn.commit()
 
     def insert_environmental(self, data: Dict[str, Any]):
@@ -352,6 +385,117 @@ class LocalDatabaseStore:
                 data.get("sync_latency_ms", 0.0),
             ))
             conn.commit()
+
+    def insert_twin_event(self, data: Dict[str, Any]):
+        with self._get_connection() as conn:
+            cur = conn.cursor()
+            details_json = json.dumps(data.get("details", {}))
+            cur.execute("""
+                INSERT INTO twin_events
+                (event_id, timestamp, event_type, asset_id, severity, description, details)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (
+                data.get("event_id", f"EVT_{int(time.time() * 1000)}"),
+                data.get("timestamp"),
+                data.get("event_type", "STATE_CHANGE"),
+                data.get("asset_id", "FLOATTWIN_001"),
+                data.get("severity", "INFO"),
+                data.get("description", ""),
+                details_json,
+            ))
+            conn.commit()
+
+    def insert_twin_decision(self, data: Dict[str, Any]):
+        with self._get_connection() as conn:
+            cur = conn.cursor()
+            measurements_json = json.dumps(data.get("supporting_measurements", {}))
+            cur.execute("""
+                INSERT INTO twin_decisions
+                (decision_id, timestamp, affected_asset, severity, detected_condition, recommended_action, reason, supporting_measurements, confidence, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                data.get("decision_id", f"DEC_{int(time.time() * 1000)}"),
+                data.get("timestamp"),
+                data.get("affected_asset", "FLOATTWIN_001"),
+                data.get("severity", "WARNING"),
+                data.get("detected_condition", ""),
+                data.get("recommended_action", ""),
+                data.get("reason", ""),
+                measurements_json,
+                data.get("confidence", 1.0),
+                data.get("status", "ACTIVE"),
+            ))
+            conn.commit()
+
+    def query_twin_events(
+        self,
+        asset_id: Optional[str] = None,
+        event_type: Optional[str] = None,
+        severity: Optional[str] = None,
+        limit: int = 100,
+    ) -> List[Dict[str, Any]]:
+        with self._get_connection() as conn:
+            cur = conn.cursor()
+            query = "SELECT * FROM twin_events WHERE 1=1"
+            params = []
+            if asset_id:
+                query += " AND asset_id = ?"
+                params.append(asset_id)
+            if event_type:
+                query += " AND event_type = ?"
+                params.append(event_type)
+            if severity:
+                query += " AND severity = ?"
+                params.append(severity)
+            query += " ORDER BY id DESC LIMIT ?"
+            params.append(limit)
+            cur.execute(query, params)
+            rows = cur.fetchall()
+            results = []
+            for r in rows:
+                d = dict(r)
+                if d.get("details"):
+                    try:
+                        d["details"] = json.loads(d["details"])
+                    except Exception:
+                        pass
+                results.append(d)
+            return results
+
+    def query_twin_decisions(
+        self,
+        asset_id: Optional[str] = None,
+        severity: Optional[str] = None,
+        status: Optional[str] = None,
+        limit: int = 100,
+    ) -> List[Dict[str, Any]]:
+        with self._get_connection() as conn:
+            cur = conn.cursor()
+            query = "SELECT * FROM twin_decisions WHERE 1=1"
+            params = []
+            if asset_id:
+                query += " AND affected_asset = ?"
+                params.append(asset_id)
+            if severity:
+                query += " AND severity = ?"
+                params.append(severity)
+            if status:
+                query += " AND status = ?"
+                params.append(status)
+            query += " ORDER BY id DESC LIMIT ?"
+            params.append(limit)
+            cur.execute(query, params)
+            rows = cur.fetchall()
+            results = []
+            for r in rows:
+                d = dict(r)
+                if d.get("supporting_measurements"):
+                    try:
+                        d["supporting_measurements"] = json.loads(d["supporting_measurements"])
+                    except Exception:
+                        pass
+                results.append(d)
+            return results
 
     def query_table(self, table_name: str, limit: int = 100) -> List[Dict[str, Any]]:
         with self._get_connection() as conn:

@@ -1,10 +1,116 @@
 """
-FloatTwin 4.0 - Digital Twin Virtual State Model.
-Defines in-memory virtual asset state, derived metrics, and telemetry freshness.
+FloatTwin 4.0 - Digital Twin Virtual State Model & Asset Hierarchy.
+Defines asset states, operational statuses, health metrics, and performance deviation models.
 """
-from dataclasses import dataclass, field
+from enum import Enum
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
+from pydantic import BaseModel, Field
+
+
+class AssetType(str, Enum):
+    FARM = "farm"
+    PLATFORM = "platform"
+    PANEL = "panel"
+    INVERTER = "inverter"
+    SENSOR = "sensor"
+    ELECTRICAL = "electrical"
+    COMM = "comm"
+
+
+class AssetStatus(str, Enum):
+    NORMAL = "NORMAL"
+    WARNING = "WARNING"
+    CRITICAL = "CRITICAL"
+    OFFLINE = "OFFLINE"
+    STALE_DATA = "STALE DATA"
+
+
+class DecisionSeverity(str, Enum):
+    INFO = "INFO"
+    WARNING = "WARNING"
+    CRITICAL = "CRITICAL"
+
+
+class DecisionStatus(str, Enum):
+    ACTIVE = "ACTIVE"
+    ACKNOWLEDGED = "ACKNOWLEDGED"
+    RESOLVED = "RESOLVED"
+
+
+class AssetState(BaseModel):
+    """Universal state representation for every asset in the floating solar farm."""
+    asset_id: str
+    asset_type: AssetType
+    parent_id: Optional[str] = None
+    status: AssetStatus = AssetStatus.NORMAL
+    health_score: float = Field(100.0, ge=0.0, le=100.0)
+    health_reasons: List[str] = Field(default_factory=list)
+    measurements: Dict[str, Any] = Field(default_factory=dict)
+    active_faults: List[str] = Field(default_factory=list)
+    comm_status: str = "CONNECTED"
+    last_updated: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+    def update_health(self, score: float, reasons: Optional[List[str]] = None):
+        self.health_score = max(0.0, min(100.0, round(score, 1)))
+        if reasons is not None:
+            self.health_reasons = reasons
+
+        # Update status based on standard health thresholds
+        if self.comm_status in ("STALE", "OFFLINE"):
+            self.status = AssetStatus.STALE_DATA if self.comm_status == "STALE" else AssetStatus.OFFLINE
+        elif self.health_score >= 75.0:
+            self.status = AssetStatus.NORMAL
+        elif self.health_score >= 50.0:
+            self.status = AssetStatus.WARNING
+        else:
+            self.status = AssetStatus.CRITICAL
+
+
+class DecisionRecord(BaseModel):
+    """Explainable decision and predictive maintenance recommendation."""
+    decision_id: str
+    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    affected_asset: str
+    severity: DecisionSeverity
+    detected_condition: str
+    supporting_measurements: Dict[str, Any] = Field(default_factory=dict)
+    recommended_action: str
+    reason: str
+    confidence: float = 1.0  # Rule-based deterministic certainty
+    status: DecisionStatus = DecisionStatus.ACTIVE
+
+
+class TwinEventRecord(BaseModel):
+    """Chronological event record for audit logs and lifecycle tracking."""
+    event_id: str
+    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    event_type: str  # STATE_CHANGE, FAULT_DETECTED, FAULT_CLEARED, HEALTH_CHANGE, DECISION_GENERATED, COMM_FAILURE
+    asset_id: str
+    severity: str = "INFO"
+    description: str
+    details: Dict[str, Any] = Field(default_factory=dict)
+
+
+class PerformanceDeviation(BaseModel):
+    """Analytical deviation between expected physical yield and observed telemetry."""
+    expected_dc_power_kw: float = 0.0
+    actual_dc_power_kw: float = 0.0
+    expected_ac_power_kw: float = 0.0
+    actual_ac_power_kw: float = 0.0
+    power_deficit_kw: float = 0.0
+    power_deficit_pct: float = 0.0
+    performance_ratio: float = 0.0
+    platform_deviations: Dict[str, Dict[str, float]] = Field(default_factory=dict)
+    shading_loss_kw: float = 0.0
+    panel_failure_loss_kw: float = 0.0
+    thermal_derate_kw: float = 0.0
+    inverter_loss_kw: float = 0.0
+    unexplained_residual_kw: float = 0.0
+
+
+# Legacy dataclass compatibility for existing Step 2 & 3 modules
+from dataclasses import dataclass, field
 
 
 @dataclass

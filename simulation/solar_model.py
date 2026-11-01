@@ -136,6 +136,34 @@ class SolarPVModel:
             t_cell, t_cell_ref, cooling_offset = self.calculate_cell_temperature(
                 0.0, t_ambient, wind_speed_m_s, override_cooling_mode, override_delta_t
             )
+            # Ensure platform_sections are still reported even during zero irradiance
+            zero_platform_sections = []
+            if platform_statuses:
+                for p in platform_statuses:
+                    tot = p.get("total_modules", 50)
+                    failed = p.get("failed_modules", 0)
+                    shaded = p.get("shaded_modules", 0)
+                    zero_platform_sections.append({
+                        "platform_id": p.get("platform_id", "PLATFORM"),
+                        "total_modules": tot,
+                        "working_modules": max(0, tot - failed),
+                        "failed_modules": failed,
+                        "shaded_modules": shaded,
+                        "dc_power_kw": 0.0,
+                        "status": p.get("status", "nominal"),
+                    })
+            else:
+                for i in range(self.PLATFORM_COUNT):
+                    zero_platform_sections.append({
+                        "platform_id": f"PLATFORM_{chr(65 + i)}",
+                        "total_modules": self.MODULES_PER_PLATFORM,
+                        "working_modules": self.MODULES_PER_PLATFORM,
+                        "failed_modules": 0,
+                        "shaded_modules": 0,
+                        "dc_power_kw": 0.0,
+                        "status": "nominal",
+                    })
+
             return PVOutputState(
                 solar_irradiance_w_m2=0.0,
                 ambient_temperature_c=round(t_ambient, 2),
@@ -152,7 +180,7 @@ class SolarPVModel:
                 effective_irradiance_ratio=effective_irradiance_ratio,
                 system_loss_factor=system_loss_factor,
                 system_efficiency_pct=0.0,
-                platform_sections=[],
+                platform_sections=zero_platform_sections,
             )
 
         t_cell, t_cell_ref, cooling_offset = self.calculate_cell_temperature(

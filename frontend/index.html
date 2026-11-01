@@ -424,6 +424,204 @@
 
     </div>
 
+    <!-- ===================================================================== -->
+    <!-- STEP 4: DIGITAL TWIN STATE SYNCHRONIZATION & DECISION ENGINE          -->
+    <!-- ===================================================================== -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-6">
+      
+      <!-- Section Header -->
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-black text-white text-lg shadow-lg shadow-purple-500/30">
+            DT
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold text-white tracking-tight">Digital Twin State Synchronization & Decision Engine</h2>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">STEP 4 INTEGRATED</span>
+            </div>
+            <p class="text-xs text-slate-400">Continuous virtual synchronization, health assessment, physical deviation decomposition, and real-time maintenance recommendations</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <!-- Twin Sync Status Pill -->
+          <div class="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 text-xs">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot" id="twin-sync-dot"></span>
+            <span class="text-slate-400 font-medium">Twin Status:</span>
+            <span class="font-bold text-emerald-400" id="twin-status-pill">ONLINE</span>
+          </div>
+
+          <!-- Reset Twin Button -->
+          <button onclick="resetTwinState()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Reset Twin State
+          </button>
+        </div>
+      </div>
+
+      <!-- Core 3-Column Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Col 1: Farm Health & Asset Inventory -->
+        <div class="bg-slate-950 rounded-xl border border-slate-800 p-4 space-y-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Overall Farm Health</span>
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" id="twin-health-class">EXCELLENT</span>
+            </div>
+
+            <!-- Health Score Gauge Display -->
+            <div class="flex items-baseline gap-3 my-3">
+              <span class="text-4xl font-black text-emerald-400" id="twin-health-score">100.0</span>
+              <span class="text-xs font-medium text-slate-400">/ 100 Health Index</span>
+            </div>
+
+            <!-- Health Progress Bar -->
+            <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-800 mb-3">
+              <div id="twin-health-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 100%"></div>
+            </div>
+
+            <!-- Health Reasons / Explanations -->
+            <div class="bg-slate-900/70 rounded-lg p-3 border border-slate-800/80 text-xs">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Diagnostic Reasoning</div>
+              <ul class="text-slate-300 space-y-1 list-disc list-inside text-[11px]" id="twin-health-reasons">
+                <li>All subsystems reporting nominal operation.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Platform Subarray Health Breakdown -->
+          <div class="space-y-2 pt-2 border-t border-slate-800/80">
+            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Platform Subarray Health</span>
+            <div class="grid grid-cols-2 gap-2" id="platform-health-cards">
+              <div class="bg-slate-900 p-2 rounded border border-slate-800 text-xs flex justify-between items-center">
+                <span class="font-bold text-slate-300">PLATFORM_A</span>
+                <span class="font-mono font-bold text-emerald-400" id="plat-health-A">100%</span>
+              </div>
+              <div class="bg-slate-900 p-2 rounded border border-slate-800 text-xs flex justify-between items-center">
+                <span class="font-bold text-slate-300">PLATFORM_B</span>
+                <span class="font-mono font-bold text-emerald-400" id="plat-health-B">100%</span>
+              </div>
+              <div class="bg-slate-900 p-2 rounded border border-slate-800 text-xs flex justify-between items-center">
+                <span class="font-bold text-slate-300">PLATFORM_C</span>
+                <span class="font-mono font-bold text-emerald-400" id="plat-health-C">100%</span>
+              </div>
+              <div class="bg-slate-900 p-2 rounded border border-slate-800 text-xs flex justify-between items-center">
+                <span class="font-bold text-slate-300">PLATFORM_D</span>
+                <span class="font-mono font-bold text-emerald-400" id="plat-health-D">100%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Col 2: Physical Performance Deviation Analysis -->
+        <div class="bg-slate-950 rounded-xl border border-slate-800 p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Performance Deviation Analysis</span>
+            <span class="text-[11px] font-mono text-cyan-400" id="twin-perf-ratio">PR: 0.88</span>
+          </div>
+
+          <!-- Expected vs Actual Metrics -->
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+              <div class="text-[10px] text-slate-400 font-bold uppercase">Expected DC Power</div>
+              <div class="text-lg font-black text-slate-200 mt-0.5"><span id="perf-exp-dc">0.0</span> <span class="text-xs font-normal text-slate-400">kW</span></div>
+            </div>
+            <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+              <div class="text-[10px] text-slate-400 font-bold uppercase">Actual DC Power</div>
+              <div class="text-lg font-black text-cyan-400 mt-0.5"><span id="perf-act-dc">0.0</span> <span class="text-xs font-normal text-slate-400">kW</span></div>
+            </div>
+            <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+              <div class="text-[10px] text-slate-400 font-bold uppercase">Power Deficit</div>
+              <div class="text-lg font-black text-amber-400 mt-0.5"><span id="perf-deficit-kw">0.0</span> <span class="text-xs font-normal text-slate-400">kW</span></div>
+            </div>
+            <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+              <div class="text-[10px] text-slate-400 font-bold uppercase">Deviation Ratio</div>
+              <div class="text-lg font-black text-amber-300 mt-0.5"><span id="perf-deficit-pct">0.0</span> <span class="text-xs font-normal text-slate-400">%</span></div>
+            </div>
+          </div>
+
+          <!-- Root-Cause Loss Decomposition Breakdown -->
+          <div class="bg-slate-900/70 p-3 rounded-lg border border-slate-800 text-xs space-y-2">
+            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Root-Cause Loss Decomposition</div>
+            <div class="space-y-1.5 text-[11px]">
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400">Cloud & Pontoon Shading:</span>
+                <span class="font-mono font-bold text-amber-400" id="perf-loss-shading">0.00 kW</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400">Module Outages & Open-Circuits:</span>
+                <span class="font-mono font-bold text-rose-400" id="perf-loss-failure">0.00 kW</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400">Thermal Cell Derating (vs 25°C):</span>
+                <span class="font-mono font-bold text-orange-400" id="perf-loss-thermal">0.00 kW</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400">Inverter DC-to-AC Loss:</span>
+                <span class="font-mono font-bold text-purple-400" id="perf-loss-inverter">0.00 kW</span>
+              </div>
+              <div class="flex justify-between items-center border-t border-slate-800 pt-1">
+                <span class="text-slate-300 font-semibold">Unexplained Residual Deficit:</span>
+                <span class="font-mono font-bold text-slate-300" id="perf-loss-residual">0.00 kW</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Col 3: Actionable Decision Recommendations Feed -->
+        <div class="bg-slate-950 rounded-xl border border-slate-800 p-4 space-y-3 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Predictive Maintenance Recommendations</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30" id="twin-decisions-count">0 ACTIVE</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mb-2">Automated rule-based diagnostic alerts and operator recommendations</p>
+
+            <!-- Scrollable Decisions Feed -->
+            <div class="space-y-2 max-h-72 overflow-y-auto custom-scroll pr-1" id="twin-decisions-feed">
+              <div class="bg-slate-900 p-3 rounded-lg border border-slate-800 text-xs text-slate-400 text-center py-6">
+                No abnormal conditions detected. All assets nominal.
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 text-[10px] text-slate-500 text-right">
+            Rule engine: <span class="text-slate-400">Deterministic Physical Models</span> &bull; 100% Explainable
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Recent Digital Twin Event Log Table -->
+      <div class="bg-slate-950 rounded-xl border border-slate-800 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Recent Digital Twin Events & Transition Log</span>
+          <span class="text-[11px] text-slate-400">Persistent Event History</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="text-[10px] uppercase text-slate-500 bg-slate-900 border-b border-slate-800">
+              <tr>
+                <th class="py-2 px-3">Timestamp</th>
+                <th class="py-2 px-3">Type</th>
+                <th class="py-2 px-3">Asset</th>
+                <th class="py-2 px-3">Severity</th>
+                <th class="py-2 px-3">Description</th>
+              </tr>
+            </thead>
+            <tbody id="twin-events-table" class="divide-y divide-slate-800 text-slate-300 font-mono text-[11px]">
+              <tr>
+                <td colspan="5" class="py-3 px-3 text-center text-slate-500 font-sans">No events logged yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
   </main>
 
   <!-- Embedded Client Logic & WebSocket Engine -->
@@ -731,10 +929,206 @@
       window.location.href = '/api/export/csv';
     }
 
+    // 8. Digital Twin WebSocket & State Synchronization Engine (Step 4)
+    let twinWs = null;
+    let twinPollingInterval = null;
+
+    function connectTwinWebSocket() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}/ws/twin`;
+
+      twinWs = new WebSocket(wsUrl);
+
+      twinWs.onopen = () => {
+        document.getElementById('twin-sync-dot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot';
+        if (twinPollingInterval) {
+          clearInterval(twinPollingInterval);
+          twinPollingInterval = null;
+        }
+      };
+
+      twinWs.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          handleTwinUpdate(data);
+        } catch (e) {
+          console.error('Twin WebSocket JSON error:', e);
+        }
+      };
+
+      twinWs.onerror = () => {
+        startTwinPollingFallback();
+      };
+
+      twinWs.onclose = () => {
+        document.getElementById('twin-sync-dot').className = 'w-2.5 h-2.5 rounded-full bg-amber-400 live-dot';
+        startTwinPollingFallback();
+        setTimeout(connectTwinWebSocket, 3000);
+      };
+    }
+
+    function startTwinPollingFallback() {
+      if (twinPollingInterval) return;
+      twinPollingInterval = setInterval(async () => {
+        try {
+          const [stateRes, healthRes, perfRes, decRes, evtRes] = await Promise.all([
+            fetch('/api/twin/state'),
+            fetch('/api/twin/health'),
+            fetch('/api/twin/performance'),
+            fetch('/api/twin/decisions?limit=10'),
+            fetch('/api/twin/events?limit=8'),
+          ]);
+          if (stateRes.ok && healthRes.ok) {
+            const state = await stateRes.json();
+            const health = await healthRes.json();
+            const perf = perfRes.ok ? await perfRes.json() : {};
+            const decisions = decRes.ok ? await decRes.json() : [];
+            const events = evtRes.ok ? await evtRes.json() : [];
+            handleTwinUpdate({ state, health, performance: perf, decisions, recent_events: events });
+          }
+        } catch (e) {
+          console.warn('Twin polling fallback error:', e);
+        }
+      }, 1500);
+    }
+
+    function handleTwinUpdate(payload) {
+      if (!payload) return;
+      const state = payload.state || {};
+      const health = payload.health || {};
+      const perf = payload.performance || {};
+      const decisions = payload.decisions || [];
+
+      // 1. Status Pill & Health Score
+      const statusPill = document.getElementById('twin-status-pill');
+      const twinDot = document.getElementById('twin-sync-dot');
+      const statusStr = state.farm_status || state.twin_status || 'ONLINE';
+      statusPill.innerText = statusStr;
+
+      if (statusStr === 'NORMAL' || statusStr === 'ONLINE') {
+        statusPill.className = 'font-bold text-emerald-400';
+        twinDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot';
+      } else if (statusStr === 'WARNING' || statusStr === 'FAULT') {
+        statusPill.className = 'font-bold text-amber-400';
+        twinDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 live-dot';
+      } else if (statusStr === 'CRITICAL') {
+        statusPill.className = 'font-bold text-rose-500';
+        twinDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 live-dot';
+      } else {
+        statusPill.className = 'font-bold text-slate-400';
+        twinDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+      }
+
+      // Health Score & Class
+      const score = health.overall_health_score !== undefined ? health.overall_health_score : 100.0;
+      document.getElementById('twin-health-score').innerText = score.toFixed(1);
+      const healthClassEl = document.getElementById('twin-health-class');
+      healthClassEl.innerText = (health.classification || 'EXCELLENT').toUpperCase();
+
+      const healthBar = document.getElementById('twin-health-bar');
+      healthBar.style.width = Math.min(100, Math.max(0, score)) + '%';
+      if (score >= 90) {
+        healthBar.className = 'bg-emerald-500 h-2.5 rounded-full transition-all duration-500';
+        healthClassEl.className = 'text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+      } else if (score >= 75) {
+        healthBar.className = 'bg-cyan-500 h-2.5 rounded-full transition-all duration-500';
+        healthClassEl.className = 'text-xs font-extrabold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30';
+      } else if (score >= 50) {
+        healthBar.className = 'bg-amber-500 h-2.5 rounded-full transition-all duration-500';
+        healthClassEl.className = 'text-xs font-extrabold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
+      } else {
+        healthBar.className = 'bg-rose-500 h-2.5 rounded-full transition-all duration-500';
+        healthClassEl.className = 'text-xs font-extrabold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30';
+      }
+
+      // Health Reasons
+      const reasonsList = document.getElementById('twin-health-reasons');
+      const reasons = health.reasons || state.health_reasons || ['All subsystems nominal.'];
+      reasonsList.innerHTML = reasons.map(r => `<li>${r}</li>`).join('');
+
+      // Platform Health Subsystems
+      if (health.subsystems && health.subsystems.platforms) {
+        const plats = health.subsystems.platforms;
+        ['A', 'B', 'C', 'D'].forEach(p => {
+          const el = document.getElementById(`plat-health-${p}`);
+          if (el && plats[p] !== undefined) {
+            el.innerText = Math.round(plats[p]) + '%';
+            el.className = `font-mono font-bold ${plats[p] >= 80 ? 'text-emerald-400' : (plats[p] >= 50 ? 'text-amber-400' : 'text-rose-400')}`;
+          }
+        });
+      }
+
+      // 2. Performance Deviation Analysis
+      if (perf.expected_dc_power_kw !== undefined) {
+        document.getElementById('perf-exp-dc').innerText = perf.expected_dc_power_kw.toFixed(1);
+        document.getElementById('perf-act-dc').innerText = perf.actual_dc_power_kw.toFixed(1);
+        document.getElementById('perf-deficit-kw').innerText = perf.power_deficit_kw.toFixed(1);
+        document.getElementById('perf-deficit-pct').innerText = perf.power_deficit_pct.toFixed(1);
+        document.getElementById('twin-perf-ratio').innerText = `PR: ${perf.performance_ratio ? perf.performance_ratio.toFixed(3) : '0.000'}`;
+
+        document.getElementById('perf-loss-shading').innerText = `${perf.shading_loss_kw.toFixed(2)} kW`;
+        document.getElementById('perf-loss-failure').innerText = `${perf.panel_failure_loss_kw.toFixed(2)} kW`;
+        document.getElementById('perf-loss-thermal').innerText = `${perf.thermal_derate_kw.toFixed(2)} kW`;
+        document.getElementById('perf-loss-inverter').innerText = `${perf.inverter_loss_kw.toFixed(2)} kW`;
+        document.getElementById('perf-loss-residual').innerText = `${perf.unexplained_residual_kw.toFixed(2)} kW`;
+      }
+
+      // 3. Actionable Decisions Feed
+      document.getElementById('twin-decisions-count').innerText = `${decisions.length} ACTIVE`;
+      const feed = document.getElementById('twin-decisions-feed');
+      if (decisions.length === 0) {
+        feed.innerHTML = '<div class="bg-slate-900 p-3 rounded-lg border border-slate-800 text-xs text-slate-400 text-center py-6">No abnormal conditions detected. All assets nominal.</div>';
+      } else {
+        feed.innerHTML = decisions.map(d => {
+          const sevColor = d.severity === 'CRITICAL' ? 'rose' : (d.severity === 'WARNING' ? 'amber' : 'blue');
+          return `
+            <div class="bg-slate-900 p-3 rounded-lg border border-${sevColor}-500/30 space-y-1.5 text-xs">
+              <div class="flex justify-between items-center">
+                <span class="font-extrabold text-${sevColor}-400 uppercase text-[10px] tracking-wider">[${d.severity}] ${d.affected_asset}</span>
+                <span class="font-mono text-[10px] text-slate-500">${d.decision_id}</span>
+              </div>
+              <div class="font-semibold text-slate-200 text-[11px]">${d.detected_condition}</div>
+              <div class="text-slate-400 text-[11px]"><strong class="text-slate-300">Action:</strong> ${d.recommended_action}</div>
+              <div class="text-[10px] text-slate-500"><em>Reason:</em> ${d.reason}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 4. Recent Events Table
+      fetchEventsTable();
+    }
+
+    async function fetchEventsTable() {
+      try {
+        const res = await fetch('/api/twin/events?limit=6');
+        if (!res.ok) return;
+        const events = await res.json();
+        const tbody = document.getElementById('twin-events-table');
+        if (!events || events.length === 0) return;
+        tbody.innerHTML = events.map(e => `
+          <tr class="hover:bg-slate-900/50 transition">
+            <td class="py-1.5 px-3 text-slate-400">${e.timestamp.split('T')[1].split('.')[0]}</td>
+            <td class="py-1.5 px-3"><span class="px-1.5 py-0.5 rounded text-[10px] ${e.event_type.includes('FAULT') ? 'bg-rose-500/20 text-rose-300' : 'bg-slate-800 text-slate-300'}">${e.event_type}</span></td>
+            <td class="py-1.5 px-3 text-cyan-400">${e.asset_id}</td>
+            <td class="py-1.5 px-3"><span class="${e.severity === 'CRITICAL' ? 'text-rose-400 font-bold' : (e.severity === 'WARNING' ? 'text-amber-400' : 'text-slate-400')}">${e.severity}</span></td>
+            <td class="py-1.5 px-3 text-slate-300 font-sans">${e.description}</td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        // silent
+      }
+    }
+
+    async function resetTwinState() {
+      await fetch('/api/twin/reset', { method: 'POST' });
+    }
+
     // Initialize on load
     document.addEventListener('DOMContentLoaded', () => {
       initPontoonGrid();
       connectWebSocket();
+      connectTwinWebSocket();
     });
     window.addEventListener('resize', drawLiveChart);
   </script>

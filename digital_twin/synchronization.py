@@ -1,6 +1,7 @@
 """
 FloatTwin 4.0 - Digital Twin Synchronization Engine.
-Coordinates MQTT ingestion, state machine updates, and periodic twin-state broadcast.
+Coordinates MQTT ingestion across all 8 telemetry topics, state machine updates,
+real-time decision engine evaluation, and periodic twin-state broadcast.
 """
 import time
 import threading
@@ -9,12 +10,17 @@ from typing import Optional
 
 from config.loader import SimulationConfig, MQTTConfig, load_simulation_config, load_mqtt_config
 from digital_twin.state_manager import DigitalTwinStateManager
+from digital_twin.decision_engine import RealTimeDecisionEngine
 from mqtt.publisher import FloatTwinMQTTPublisher
 from mqtt.subscriber import FloatTwinMQTTSubscriber
 from mqtt.schemas import (
     EnvironmentalTelemetryMessage,
     ElectricalTelemetryMessage,
+    PlatformTelemetryMessage,
+    InverterTelemetryMessage,
+    FaultEventMessage,
     TwinStateMessage,
+    SystemStatusMessage,
 )
 from utils.logger import setup_logger
 
@@ -24,7 +30,7 @@ logger = setup_logger("twin_synchronizer")
 class DigitalTwinSynchronizer:
     """
     Subscribes to operational telemetry, synchronizes the internal virtual state,
-    and publishes periodic TwinStateMessages back over MQTT.
+    evaluates predictive decisions, and publishes periodic TwinStateMessages back over MQTT.
     """
 
     def __init__(
@@ -36,6 +42,7 @@ class DigitalTwinSynchronizer:
         self.sim_config = sim_config or load_simulation_config()
         self.mqtt_config = mqtt_config or load_mqtt_config()
         self.state_manager = DigitalTwinStateManager(self.sim_config)
+        self.decision_engine = RealTimeDecisionEngine(self.sim_config)
 
         self.enable_mqtt = enable_mqtt
         self.publisher: Optional[FloatTwinMQTTPublisher] = None
@@ -55,14 +62,32 @@ class DigitalTwinSynchronizer:
 
         def handle_env(msg: EnvironmentalTelemetryMessage):
             self.state_manager.update_environment(msg)
+            self.decision_engine.evaluate_state(self.state_manager)
             self.broadcast_state()
 
         def handle_elec(msg: ElectricalTelemetryMessage):
             self.state_manager.update_electrical(msg)
+            self.decision_engine.evaluate_state(self.state_manager)
+            self.broadcast_state()
+
+        def handle_plat(msg: PlatformTelemetryMessage):
+            self.state_manager.update_platforms(msg)
+            self.decision_engine.evaluate_state(self.state_manager)
+
+        def handle_inv(msg: InverterTelemetryMessage):
+            self.state_manager.update_inverter(msg)
+            self.decision_engine.evaluate_state(self.state_manager)
+
+        def handle_fault(msg: FaultEventMessage):
+            self.state_manager.update_fault(msg)
+            self.decision_engine.evaluate_state(self.state_manager)
             self.broadcast_state()
 
         self.subscriber.register_callback(self.mqtt_config.topics.environment, handle_env)
         self.subscriber.register_callback(self.mqtt_config.topics.electrical, handle_elec)
+        self.subscriber.register_callback(self.mqtt_config.topics.platforms, handle_plat)
+        self.subscriber.register_callback(self.mqtt_config.topics.inverters, handle_inv)
+        self.subscriber.register_callback(self.mqtt_config.topics.faults, handle_fault)
 
     def broadcast_state(self):
         """Builds and publishes current TwinStateMessage to MQTT."""
@@ -100,6 +125,7 @@ class DigitalTwinSynchronizer:
     def _watchdog_loop(self):
         while self._running:
             self.state_manager.check_staleness()
+            self.decision_engine.evaluate_state(self.state_manager)
             time.sleep(2.0)
 
     def start(self):

@@ -1,7 +1,8 @@
 """
 FloatTwin 4.0 - Digital Twin Local Diagnostics, Simulation Engine, and WebSocket REST API.
 Built with FastAPI to serve the interactive web frontend, real-time simulation controls,
-continuous telemetry streaming via WebSockets, and fault injection interfaces.
+continuous telemetry streaming via WebSockets, fault injection interfaces, and centralized
+Digital Twin state management & decision-making endpoints.
 """
 import asyncio
 from datetime import datetime, timezone
@@ -12,6 +13,8 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Quer
 from fastapi.responses import HTMLResponse, FileResponse
 
 from digital_twin.state_manager import DigitalTwinStateManager
+from digital_twin.decision_engine import RealTimeDecisionEngine
+from digital_twin.twin_model import AssetType, AssetStatus, DecisionRecord, TwinEventRecord, PerformanceDeviation
 from simulation.engine import simulation_engine, WeatherOverride, SimulationTelemetryModel
 from utils.logger import setup_logger
 
@@ -22,17 +25,26 @@ EXPORTS_DIR = Path(__file__).resolve().parent.parent / "experiments" / "results"
 
 app = FastAPI(
     title="FloatTwin 4.0 Digital Twin Platform",
-    description="Cyber-Physical Digital Twin monitoring, real-time simulation engine, and WebSocket interface for Floating Solar PV farms.",
+    description="Cyber-Physical Digital Twin monitoring, real-time simulation engine, state management, and explainable decision-making engine for Floating Solar PV farms.",
     version="4.0.0",
 )
 
-# Global singleton or injected state manager instance
+# Global singleton state manager and decision engine instances
 _state_manager: DigitalTwinStateManager = DigitalTwinStateManager()
+_decision_engine: RealTimeDecisionEngine = RealTimeDecisionEngine()
 
 
 def set_api_state_manager(sm: DigitalTwinStateManager):
-    global _state_manager
+    global _state_manager, _decision_engine
     _state_manager = sm
+    _decision_engine = RealTimeDecisionEngine(sm.config)
+
+
+def sync_twin_with_simulation():
+    """Synchronizes state manager and evaluates decision engine against live simulation."""
+    curr = simulation_engine.get_current_telemetry()
+    _state_manager.sync_from_simulation_fault_manager(simulation_engine.fault_manager, curr)
+    _decision_engine.evaluate_state(_state_manager)
 
 
 # --- Startup & Shutdown Lifecycle ---
@@ -88,6 +100,7 @@ def export_csv_download():
 @app.get("/health")
 def get_health() -> Dict[str, Any]:
     """Returns application health, simulation status, and system capacity metadata."""
+    sync_twin_with_simulation()
     st = _state_manager.state
     curr = simulation_engine.get_current_telemetry()
     return {
@@ -102,7 +115,122 @@ def get_health() -> Dict[str, Any]:
     }
 
 
-# --- Core Simulation Engine Endpoints (Step 2) ---
+# =============================================================================
+# Digital Twin State & Decision Engine Endpoints (Step 4)
+# =============================================================================
+
+@app.get("/api/twin/state")
+def get_twin_state() -> Dict[str, Any]:
+    """Returns the complete synchronized state of the floating solar farm digital twin."""
+    sync_twin_with_simulation()
+    return _state_manager.get_farm_state()
+
+
+@app.get("/api/twin/assets")
+def get_twin_assets(asset_type: Optional[str] = Query(None, description="Filter by asset_type: farm, platform, panel, inverter, sensor")) -> List[Dict[str, Any]]:
+    """Returns state representation for all registered assets or filtered by type."""
+    sync_twin_with_simulation()
+    target_type = AssetType(asset_type) if asset_type else None
+    assets = _state_manager.get_all_assets(target_type)
+    return [a.dict() for a in assets]
+
+
+@app.get("/api/twin/assets/{asset_id}")
+def get_twin_asset(asset_id: str) -> Dict[str, Any]:
+    """Returns individual asset state, health score, and telemetry measurements."""
+    sync_twin_with_simulation()
+    asset = _state_manager.get_asset(asset_id)
+    if not asset:
+        raise HTTPException(status_code=404, detail=f"Asset '{asset_id}' not found in Digital Twin model.")
+    return asset.dict()
+
+
+@app.get("/api/twin/health")
+def get_twin_health() -> Dict[str, Any]:
+    """Returns comprehensive asset health scores, classifications, and explainable reasons."""
+    sync_twin_with_simulation()
+    return _state_manager.get_health_summary()
+
+
+@app.get("/api/twin/faults")
+def get_twin_faults() -> Dict[str, Any]:
+    """Returns all currently active cyber-physical faults across the farm."""
+    sync_twin_with_simulation()
+    return {
+        "active_faults_count": len(_state_manager.active_faults),
+        "faults": _state_manager.active_faults,
+    }
+
+
+@app.get("/api/twin/performance", response_model=PerformanceDeviation)
+def get_twin_performance() -> PerformanceDeviation:
+    """Calculates expected vs actual generation and attributes root-cause losses."""
+    sync_twin_with_simulation()
+    return _decision_engine.calculate_performance_deviation(_state_manager)
+
+
+@app.get("/api/twin/decisions")
+def get_twin_decisions(
+    status: Optional[str] = Query(None, description="Filter by status: ACTIVE, ACKNOWLEDGED, RESOLVED"),
+    severity: Optional[str] = Query(None, description="Filter by severity: INFO, WARNING, CRITICAL"),
+    asset_id: Optional[str] = Query(None, description="Filter by affected asset ID"),
+    limit: int = Query(50, ge=1, le=500),
+) -> List[Dict[str, Any]]:
+    """Returns explainable predictive maintenance recommendations and decisions."""
+    sync_twin_with_simulation()
+    decisions = list(_state_manager.decisions_history)
+    if status:
+        decisions = [d for d in decisions if d.status.value == status]
+    if severity:
+        decisions = [d for d in decisions if d.severity.value == severity]
+    if asset_id:
+        decisions = [d for d in decisions if d.affected_asset == asset_id]
+    return [d.dict() for d in decisions[-limit:]]
+
+
+@app.get("/api/twin/decisions/{decision_id}")
+def get_twin_decision_by_id(decision_id: str) -> Dict[str, Any]:
+    """Returns specific decision recommendation details."""
+    sync_twin_with_simulation()
+    dec = next((d for d in _state_manager.decisions_history if d.decision_id == decision_id), None)
+    if not dec:
+        dec = _decision_engine.active_decisions.get(decision_id)
+    if not dec:
+        raise HTTPException(status_code=404, detail=f"Decision '{decision_id}' not found.")
+    return dec.dict()
+
+
+@app.get("/api/twin/events")
+def get_twin_events(
+    asset_id: Optional[str] = Query(None, description="Filter by asset ID"),
+    event_type: Optional[str] = Query(None, description="Filter by event type"),
+    severity: Optional[str] = Query(None, description="Filter by severity"),
+    limit: int = Query(100, ge=1, le=1000),
+) -> List[Dict[str, Any]]:
+    """Returns chronological audit trail of state transitions, faults, and decisions."""
+    sync_twin_with_simulation()
+    events = list(_state_manager.events_history)
+    if asset_id:
+        events = [e for e in events if e.asset_id == asset_id]
+    if event_type:
+        events = [e for e in events if e.event_type == event_type]
+    if severity:
+        events = [e for e in events if e.severity == severity]
+    return [e.dict() for e in events[-limit:]]
+
+
+@app.post("/api/twin/reset")
+def post_twin_reset():
+    """Resets digital twin state and decision engine history to nominal STC baseline."""
+    _state_manager.reset_twin()
+    _decision_engine.active_decisions.clear()
+    return {"status": "twin_reset", "message": "Digital Twin state reset successfully."}
+
+
+# =============================================================================
+# Core Simulation Engine Endpoints (Step 2 & 3)
+# =============================================================================
+
 @app.get("/api/simulation/current", response_model=SimulationTelemetryModel)
 def get_simulation_current():
     """Returns the most recent real-time simulation observation across environmental, electrical, and platform subsystems."""
@@ -144,6 +272,8 @@ def post_simulation_stop():
 def post_simulation_reset():
     """Resets simulation time to start_hour, clears accumulated energy, and clears all faults."""
     simulation_engine.reset()
+    _state_manager.reset_twin()
+    _decision_engine.active_decisions.clear()
     return {
         "status": "reset",
         "is_running": simulation_engine.is_running,
@@ -214,35 +344,39 @@ def post_simulation_faults(req: FaultInjectionRequest):
             detail=f"Unknown action '{action}'. Valid actions: fail_panels, recover_panels, partial_shading, clear_shading, trip_inverter, reset_inverter, clear_faults",
         )
 
-    # Immediately step to reflect fault injection
+    # Step simulation and sync digital twin state
     updated_telemetry = simulation_engine.step()
+    sync_twin_with_simulation()
+
     return {
         "status": "fault_state_updated",
         "action": action,
         "derating": fm.compute_array_derating(),
         "resulting_dc_power_kw": updated_telemetry.dc_power_kw,
         "resulting_ac_power_kw": updated_telemetry.ac_power_kw,
+        "active_faults_count": len(_state_manager.active_faults),
+        "twin_health_score": _state_manager.assets[_state_manager.farm_id].health_score,
     }
 
 
-# --- WebSocket Streaming Endpoint ---
+# =============================================================================
+# WebSocket Streaming Endpoints
+# =============================================================================
+
 @app.websocket("/ws/simulation")
 @app.websocket("/api/simulation/ws")
 async def websocket_simulation_stream(websocket: WebSocket):
     """
-    Continuous WebSocket streaming endpoint.
-    Broadcasts real-time simulation observations to connected web clients every tick.
+    Continuous WebSocket streaming endpoint for raw simulation observation frames.
     """
     await websocket.accept()
     logger.info("WebSocket client connected to live simulation stream.")
     try:
-        # Send initial snapshot immediately upon connection
         curr = simulation_engine.get_current_telemetry().dict()
         await websocket.send_json(curr)
 
         while True:
             try:
-                # Wait for optional incoming control message (e.g. ping/heartbeat) with 1s timeout
                 msg = await asyncio.wait_for(websocket.receive_text(), timeout=1.0)
                 if msg == "ping":
                     await websocket.send_text("pong")
@@ -250,28 +384,59 @@ async def websocket_simulation_stream(websocket: WebSocket):
                     t = simulation_engine.step().dict()
                     await websocket.send_json(t)
             except asyncio.TimeoutError:
-                # Normal 1-second timeout: stream fresh simulation data
                 pass
 
-            # Stream current telemetry frame
             telemetry_data = simulation_engine.get_current_telemetry().dict()
             await websocket.send_json(telemetry_data)
     except WebSocketDisconnect:
-        logger.info("WebSocket client disconnected normally.")
+        logger.info("Simulation WebSocket client disconnected.")
     except Exception as e:
-        logger.warning(f"WebSocket client stream ended: {e}")
+        logger.warning(f"Simulation WebSocket client stream ended: {e}")
 
 
-# --- Legacy Diagnostics Endpoints (Backwards Compatibility) ---
+@app.websocket("/ws/twin")
+@app.websocket("/api/twin/ws")
+async def websocket_twin_stream(websocket: WebSocket):
+    """
+    Continuous WebSocket streaming endpoint for synchronized Digital Twin state,
+    health assessments, performance deviation breakdowns, and real-time decisions.
+    """
+    await websocket.accept()
+    logger.info("WebSocket client connected to live Digital Twin state stream.")
+    try:
+        while True:
+            sync_twin_with_simulation()
+            twin_payload = {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "state": _state_manager.get_farm_state(),
+                "health": _state_manager.get_health_summary(),
+                "performance": _decision_engine.calculate_performance_deviation(_state_manager).dict(),
+                "decisions": [d.dict() for d in _state_manager.decisions_history[-10:]],
+                "active_faults": _state_manager.active_faults,
+            }
+            await websocket.send_json(twin_payload)
+            await asyncio.sleep(1.0)
+    except WebSocketDisconnect:
+        logger.info("Twin WebSocket client disconnected.")
+    except Exception as e:
+        logger.warning(f"Twin WebSocket client stream ended: {e}")
+
+
+# =============================================================================
+# Legacy Diagnostics Endpoints (Backwards Compatibility)
+# =============================================================================
+
 @app.get("/state")
 def get_current_state() -> Dict[str, Any]:
     """Returns the complete synchronized state dictionary from DigitalTwinStateManager."""
+    sync_twin_with_simulation()
     return _state_manager.state.to_summary_dict()
 
 
 @app.get("/metrics")
 def get_performance_metrics() -> Dict[str, Any]:
     """Returns key analytical KPIs from the digital twin and real-time engine."""
+    sync_twin_with_simulation()
     elec = _state_manager.state.electrical
     env = _state_manager.state.environment
     curr = simulation_engine.get_current_telemetry()
@@ -297,6 +462,7 @@ def get_performance_metrics() -> Dict[str, Any]:
 @app.get("/diagnostics")
 def get_diagnostics() -> Dict[str, Any]:
     """Returns internal synchronization diagnostics and state transitions."""
+    sync_twin_with_simulation()
     st = _state_manager.state
     curr = simulation_engine.get_current_telemetry()
     return {
