@@ -2,6 +2,11 @@
 
 ## Chronological Project Execution Record
 
+### 2026-11-01 - Milestone 0.6: InfluxDB & Local Persistence
+- **Dual Persistence Architecture**: Implemented `FloatTwinDatabaseClient` managing InfluxDB v2 point serialization with low cardinality tags and automatic fallback to `LocalDatabaseStore` (SQLite).
+- **Queries & Retention**: Developed Flux analytical scripts in `database/queries/sample_queries.flux` and automated shell provisioning for InfluxDB v2.
+- **Testing**: Added `test_database.py` suite; 37/37 suite tests passing.
+
 ### 2026-11-01 - Milestone 0.5: Digital Twin Engine & State Machine
 - **Stateful Virtual Twin**: Implemented `DigitalTwinState` tracking current virtual state, telemetry age, derived KPIs, and high-water mark timestamp guards to prevent out-of-order replay bugs.
 - **Freshness Watchdog**: Implemented periodic staleness detector transitioning the twin from `ONLINE` to `STALE_TELEMETRY` if no data arrives within the configured threshold (15s).

@@ -9,14 +9,35 @@
 | **v0.3** | MQTT Broker & Protocol Integration | Completed | 8 | 0 | Implement schemas, paho MQTT pub/sub, validation |
 | **v0.4** | Node-RED Telemetry Orchestration | Completed | 5 | 0 | Create Node-RED flow JSON & pipeline validation |
 | **v0.5** | Digital Twin Engine & State Machine | Completed | 6 | 0 | Implement synchronized Twin state model, freshness, REST API |
-| **v0.6** | InfluxDB Time-Series Engine | In Progress | 0 | 0 | InfluxDB client, measurements, queries, retention |
-| **v0.7** | Grafana Industrial Dashboards | Pending | - | - | 5 Grafana dashboards JSON & provisioning files |
+| **v0.6** | InfluxDB Time-Series Engine | Completed | 5 | 0 | InfluxDB client, measurements, queries, retention |
+| **v0.7** | Grafana Industrial Dashboards | In Progress | 0 | 0 | 5 Grafana dashboards JSON & provisioning files |
 | **v0.8** | Intelligent Decision & Maintenance Engine | Pending | - | - | Explainable rule engine, alerts, recommended actions |
 | **v0.9** | Machine Learning Anomaly Detection | Pending | - | - | Isolation Forest, evaluation metrics (F1/Precision/Recall) |
 | **v1.0** | Complete Integrated System & Docker | Pending | - | - | Docker Compose, end-to-end integration, health checks |
 | **v1.1** | Research & Experimental Validation | Pending | - | - | 10 experimental scenarios, data exports, graphs |
 | **v1.2** | IEEE Research Manuscript | Pending | - | - | LaTeX paper draft, methodology, verified BibTeX |
 | **v1.3** | Final Verification & Delivery | Pending | - | - | Final regression test, user manual, demo runner |
+
+---
+
+### Version 0.6 Summary
+- **Features Implemented**:
+  - InfluxDB v2 integration client (`database/influx_client.py`) with low-cardinality tags and synchronous batch points.
+  - SQLite local store fallback (`database/local_store.py`) enabling offline development and tests without running external daemons.
+  - Seven standard measurement tables: `environmental_telemetry`, `electrical_telemetry`, `farm_status`, `twin_state`, `anomaly_events`, `decision_events`, and `experiment_results`.
+  - InfluxDB shell initialization script (`database/init/setup_influxdb.sh`).
+  - Production analytical Flux queries (`database/queries/sample_queries.flux`).
+  - Database operation, retention, and backup documentation (`docs/database.md`).
+- **Files Created**:
+  - `database/__init__.py`
+  - `database/local_store.py`
+  - `database/influx_client.py`
+  - `database/init/setup_influxdb.sh`
+  - `database/queries/sample_queries.flux`
+  - `docs/database.md`
+  - `tests/unit/test_database.py`
+- **Verification Plan**:
+  - 5 new unit tests in `test_database.py` testing environmental and electrical point insertion, twin state records, graceful fallback, and CSV data export. All 37/37 suite tests passing.
 
 ---
 
