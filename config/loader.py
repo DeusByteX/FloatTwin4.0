@@ -112,6 +112,7 @@ class MQTTAuthConfig(BaseModel):
 class MQTTBrokerConfig(BaseModel):
     host: str = "localhost"
     port: int = Field(1883, gt=0, le=65535)
+    websocket_port: int = Field(9001, gt=0, le=65535)
     keepalive: int = Field(60, gt=0)
     client_id_prefix: str = "floattwin"
     reconnect_min_delay_s: float = Field(1.0, gt=0)
@@ -124,26 +125,47 @@ class MQTTTopicsConfig(BaseModel):
     prefix: str = "floattwin/farm01"
     environment: str = "floattwin/farm01/environment"
     electrical: str = "floattwin/farm01/electrical"
-    status: str = "floattwin/farm01/status"
+    panels: str = "floattwin/farm01/panels"
+    platforms: str = "floattwin/farm01/platforms"
+    inverters: str = "floattwin/farm01/inverters"
+    faults: str = "floattwin/farm01/faults"
     twin_state: str = "floattwin/farm01/twin/state"
+    system_status: str = "floattwin/farm01/system/status"
+    status: str = "floattwin/farm01/status"
     alerts: str = "floattwin/farm01/alerts"
     decision: str = "floattwin/farm01/decision"
     control: str = "floattwin/farm01/control"
 
 
 class MQTTQoSConfig(BaseModel):
+    model_config = {"extra": "ignore"}
     telemetry: int = Field(0, ge=0, le=2)
+    environment: int = Field(0, ge=0, le=2)
+    electrical: int = Field(0, ge=0, le=2)
+    panels: int = Field(1, ge=0, le=2)
+    platforms: int = Field(1, ge=0, le=2)
+    inverters: int = Field(1, ge=0, le=2)
+    faults: int = Field(1, ge=0, le=2)
     status: int = Field(1, ge=0, le=2)
     alerts: int = Field(1, ge=0, le=2)
     twin_state: int = Field(1, ge=0, le=2)
+    system_status: int = Field(1, ge=0, le=2)
     decision: int = Field(1, ge=0, le=2)
 
 
 class MQTTRetainedConfig(BaseModel):
+    model_config = {"extra": "ignore"}
     status: bool = True
     twin_state: bool = True
+    system_status: bool = True
+    panels: bool = True
+    platforms: bool = True
+    inverters: bool = True
+    faults: bool = False
     alerts: bool = False
     telemetry: bool = False
+    environment: bool = False
+    electrical: bool = False
 
 
 class MQTTHealthConfig(BaseModel):
@@ -174,13 +196,19 @@ class InfluxDBSettings(BaseModel):
 
 
 class MeasurementsConfig(BaseModel):
-    environmental: str
-    electrical: str
-    farm_status: str
-    twin_state: str
-    anomaly_events: str
-    decision_events: str
-    experiment_results: str
+    model_config = {"extra": "ignore"}
+    environmental: str = "environmental_data"
+    electrical: str = "electrical_data"
+    panel_data: str = "panel_data"
+    platform_data: str = "platform_data"
+    inverter_data: str = "inverter_data"
+    fault_events: str = "fault_events"
+    system_health: str = "system_health"
+    farm_status: str = "farm_status"
+    twin_state: str = "twin_state"
+    anomaly_events: str = "anomaly_events"
+    decision_events: str = "decision_events"
+    experiment_results: str = "experiment_results"
 
 
 class LocalFallbackConfig(BaseModel):

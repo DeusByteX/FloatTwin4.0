@@ -4,6 +4,8 @@ Provides SQLite persistence for all 7 telemetry measurements when InfluxDB
 is offline, guaranteeing zero telemetry loss and local querying capabilities.
 """
 import sqlite3
+import json
+import time
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 import pandas as pd
@@ -65,21 +67,87 @@ class LocalDatabaseStore:
                 )
             """)
 
-            # 3. Farm Status
+            # 3. Panel Data (Step 3)
             cur.execute("""
-                CREATE TABLE IF NOT EXISTS farm_status (
+                CREATE TABLE IF NOT EXISTS panel_data (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     farm_id TEXT NOT NULL,
                     timestamp TEXT NOT NULL,
-                    operational_status TEXT NOT NULL,
-                    active_alerts_count INTEGER,
-                    heartbeat_seq INTEGER,
-                    uptime_seconds REAL,
+                    total_panels INTEGER,
+                    working_panels INTEGER,
+                    failed_panels INTEGER,
+                    shaded_panels INTEGER,
+                    capacity_ratio REAL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
 
-            # 4. Twin State
+            # 4. Platform Data (Step 3)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS platform_data (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    farm_id TEXT NOT NULL,
+                    platform_id TEXT NOT NULL,
+                    timestamp TEXT NOT NULL,
+                    total_modules INTEGER,
+                    working_modules INTEGER,
+                    failed_modules INTEGER,
+                    shaded_modules INTEGER,
+                    dc_power_kw REAL,
+                    status TEXT,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
+            # 5. Inverter Data (Step 3)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS inverter_data (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    farm_id TEXT NOT NULL,
+                    inverter_id TEXT NOT NULL,
+                    timestamp TEXT NOT NULL,
+                    rated_capacity_kw REAL,
+                    dc_input_kw REAL,
+                    ac_output_kw REAL,
+                    efficiency REAL,
+                    is_clipping INTEGER,
+                    is_tripped INTEGER,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
+            # 6. Fault Events (Step 3)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS fault_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    farm_id TEXT NOT NULL,
+                    event_id TEXT NOT NULL,
+                    timestamp TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    severity TEXT NOT NULL,
+                    affected_component TEXT,
+                    details TEXT,
+                    is_active INTEGER,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
+            # 7. System Health (Step 3)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS system_health (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    farm_id TEXT NOT NULL,
+                    timestamp TEXT NOT NULL,
+                    simulation_status TEXT,
+                    installed_capacity_kw REAL,
+                    total_panels INTEGER,
+                    uptime_seconds REAL,
+                    active_faults_count INTEGER,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
+            # 8. Twin State & Status
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS twin_state (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -96,7 +164,19 @@ class LocalDatabaseStore:
                 )
             """)
 
-            # 5. Anomaly Events
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS farm_status (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    farm_id TEXT NOT NULL,
+                    timestamp TEXT NOT NULL,
+                    operational_status TEXT NOT NULL,
+                    active_alerts_count INTEGER,
+                    heartbeat_seq INTEGER,
+                    uptime_seconds REAL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS anomaly_events (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -111,116 +191,166 @@ class LocalDatabaseStore:
                 )
             """)
 
-            # 6. Decision Events
-            cur.execute("""
-                CREATE TABLE IF NOT EXISTS decision_events (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    decision_id TEXT NOT NULL,
-                    farm_id TEXT NOT NULL,
-                    timestamp TEXT NOT NULL,
-                    event_category TEXT NOT NULL,
-                    severity TEXT NOT NULL,
-                    observed_condition TEXT,
-                    expected_condition TEXT,
-                    reason TEXT,
-                    recommended_action TEXT,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
-
-            # 7. Experiment Results
-            cur.execute("""
-                CREATE TABLE IF NOT EXISTS experiment_results (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    run_id TEXT NOT NULL,
-                    scenario_name TEXT NOT NULL,
-                    start_time TEXT NOT NULL,
-                    end_time TEXT NOT NULL,
-                    duration_hours REAL,
-                    total_energy_kwh REAL,
-                    average_pr REAL,
-                    max_cell_temp_c REAL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
             conn.commit()
 
     def insert_environmental(self, data: Dict[str, Any]):
         with self._get_connection() as conn:
             cur = conn.cursor()
-            cur.execute(
-                """
-                INSERT INTO environmental_telemetry 
+            cur.execute("""
+                INSERT INTO environmental_telemetry
                 (farm_id, asset_id, timestamp, solar_irradiance, ambient_temp, water_temp, humidity, wind_speed)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    data.get("farm_id", "FLOATTWIN_001"),
-                    data.get("asset_id", "ENV_01"),
-                    data.get("timestamp"),
-                    data.get("solar_irradiance_w_m2"),
-                    data.get("ambient_temperature_c"),
-                    data.get("water_temperature_c"),
-                    data.get("relative_humidity_pct"),
-                    data.get("wind_speed_m_s"),
-                ),
-            )
+            """, (
+                data.get("farm_id", "FLOATTWIN_001"),
+                data.get("asset_id", "ENV_01"),
+                data.get("timestamp"),
+                data.get("solar_irradiance_w_m2"),
+                data.get("ambient_temperature_c"),
+                data.get("water_temperature_c"),
+                data.get("relative_humidity_pct"),
+                data.get("wind_speed_m_s"),
+            ))
             conn.commit()
 
     def insert_electrical(self, data: Dict[str, Any]):
         with self._get_connection() as conn:
             cur = conn.cursor()
-            cur.execute(
-                """
-                INSERT INTO electrical_telemetry 
+            cur.execute("""
+                INSERT INTO electrical_telemetry
                 (farm_id, asset_id, timestamp, dc_power, ac_power, dc_voltage, dc_current, cell_temp, cooling_offset, efficiency, energy_kwh, power_deficit, performance_ratio)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    data.get("farm_id", "FLOATTWIN_001"),
-                    data.get("asset_id", "ELEC_01"),
-                    data.get("timestamp"),
-                    data.get("dc_power_kw"),
-                    data.get("ac_output_power_kw"),
-                    data.get("dc_voltage_v"),
-                    data.get("dc_current_a"),
-                    data.get("cell_temperature_c"),
-                    data.get("cooling_offset_c"),
-                    data.get("inverter_efficiency"),
-                    data.get("cumulative_energy_kwh"),
-                    data.get("power_deficit_kw"),
-                    data.get("performance_ratio"),
-                ),
-            )
+            """, (
+                data.get("farm_id", "FLOATTWIN_001"),
+                data.get("asset_id", "ELEC_01"),
+                data.get("timestamp"),
+                data.get("dc_power_kw"),
+                data.get("ac_output_power_kw", data.get("ac_power_kw", 0.0)),
+                data.get("dc_voltage_v"),
+                data.get("dc_current_a"),
+                data.get("cell_temperature_c", data.get("solar_panel_temperature_c", 0.0)),
+                data.get("cooling_offset_c", 0.0),
+                data.get("inverter_efficiency", data.get("inverter_efficiency_pct", 0.0) / 100.0),
+                data.get("cumulative_energy_kwh", data.get("daily_energy_generation_kwh", 0.0)),
+                data.get("power_deficit_kw", 0.0),
+                data.get("performance_ratio", 0.0),
+            ))
+            conn.commit()
+
+    def insert_panel_data(self, data: Dict[str, Any]):
+        with self._get_connection() as conn:
+            cur = conn.cursor()
+            cur.execute("""
+                INSERT INTO panel_data
+                (farm_id, timestamp, total_panels, working_panels, failed_panels, shaded_panels, capacity_ratio)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (
+                data.get("farm_id", "FLOATTWIN_001"),
+                data.get("timestamp"),
+                data.get("total_panels", 200),
+                data.get("working_panels_count", 200),
+                data.get("failed_panels_count", 0),
+                data.get("shaded_panels_count", 0),
+                data.get("effective_capacity_ratio", 1.0),
+            ))
+            conn.commit()
+
+    def insert_platform_data(self, data: Dict[str, Any]):
+        with self._get_connection() as conn:
+            cur = conn.cursor()
+            cur.execute("""
+                INSERT INTO platform_data
+                (farm_id, platform_id, timestamp, total_modules, working_modules, failed_modules, shaded_modules, dc_power_kw, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                data.get("farm_id", "FLOATTWIN_001"),
+                data.get("platform_id", "PLATFORM_A"),
+                data.get("timestamp"),
+                data.get("total_modules", 50),
+                data.get("working_modules", 50),
+                data.get("failed_modules", 0),
+                data.get("shaded_modules", 0),
+                data.get("dc_power_kw", 0.0),
+                data.get("status", "nominal"),
+            ))
+            conn.commit()
+
+    def insert_inverter_data(self, data: Dict[str, Any]):
+        with self._get_connection() as conn:
+            cur = conn.cursor()
+            cur.execute("""
+                INSERT INTO inverter_data
+                (farm_id, inverter_id, timestamp, rated_capacity_kw, dc_input_kw, ac_output_kw, efficiency, is_clipping, is_tripped)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                data.get("farm_id", "FLOATTWIN_001"),
+                data.get("inverter_id", "INV_001"),
+                data.get("timestamp"),
+                data.get("rated_capacity_kw", 100.0),
+                data.get("dc_input_power_kw", 0.0),
+                data.get("ac_output_power_kw", 0.0),
+                data.get("efficiency", 0.96),
+                1 if data.get("is_clipping") else 0,
+                1 if data.get("is_tripped") else 0,
+            ))
+            conn.commit()
+
+    def insert_fault_event(self, data: Dict[str, Any]):
+        with self._get_connection() as conn:
+            cur = conn.cursor()
+            details_json = json.dumps(data.get("details", {}))
+            cur.execute("""
+                INSERT INTO fault_events
+                (farm_id, event_id, timestamp, event_type, severity, affected_component, details, is_active)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                data.get("farm_id", "FLOATTWIN_001"),
+                data.get("event_id", f"FLT_{int(time.time() * 1000)}"),
+                data.get("timestamp"),
+                data.get("event_type", "fault"),
+                data.get("severity", "WARNING"),
+                data.get("affected_component", "ARRAY"),
+                details_json,
+                1 if data.get("is_active", True) else 0,
+            ))
+            conn.commit()
+
+    def insert_system_health(self, data: Dict[str, Any]):
+        with self._get_connection() as conn:
+            cur = conn.cursor()
+            cur.execute("""
+                INSERT INTO system_health
+                (farm_id, timestamp, simulation_status, installed_capacity_kw, total_panels, uptime_seconds, active_faults_count)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (
+                data.get("farm_id", "FLOATTWIN_001"),
+                data.get("timestamp"),
+                data.get("simulation_status", "RUNNING"),
+                data.get("installed_capacity_kw", 100.0),
+                data.get("total_panels", 200),
+                data.get("uptime_seconds", 0.0),
+                data.get("active_faults_count", 0),
+            ))
             conn.commit()
 
     def insert_twin_state(self, data: Dict[str, Any]):
-        timestamp = (
-            data.get("timestamp")
-            or data.get("last_update")
-            or data.get("last_physical_timestamp")
-            or ""
-        )
         with self._get_connection() as conn:
             cur = conn.cursor()
-            cur.execute(
-                """
-                INSERT INTO twin_state 
+            timestamp = data.get("timestamp") or data.get("last_update") or data.get("last_physical_timestamp")
+            cur.execute("""
+                INSERT INTO twin_state
                 (farm_id, timestamp, twin_status, generation_kw, irradiance, cell_temp, water_temp, active_alerts, sync_latency_ms)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    data.get("farm_id", "FLOATTWIN_001"),
-                    timestamp,
-                    data.get("twin_status"),
-                    data.get("generation_kw"),
-                    data.get("irradiance_w_m2"),
-                    data.get("cell_temperature_c"),
-                    data.get("water_temperature_c"),
-                    data.get("active_alerts", 0),
-                    data.get("sync_latency_ms", 0.0),
-                ),
-            )
+            """, (
+                data.get("farm_id", "FLOATTWIN_001"),
+                timestamp,
+                data.get("twin_status", "ONLINE"),
+                data.get("generation_kw", 0.0),
+                data.get("irradiance", 0.0),
+                data.get("cell_temp", 0.0),
+                data.get("water_temp", 0.0),
+                data.get("active_alerts", 0),
+                data.get("sync_latency_ms", 0.0),
+            ))
             conn.commit()
 
     def query_table(self, table_name: str, limit: int = 100) -> List[Dict[str, Any]]:
@@ -230,10 +360,16 @@ class LocalDatabaseStore:
             rows = cur.fetchall()
             return [dict(r) for r in rows]
 
-    def export_table_csv(self, table_name: str, export_file: Path) -> Path:
-        export_file.parent.mkdir(parents=True, exist_ok=True)
-        with self._get_connection() as conn:
-            df = pd.read_sql_query(f"SELECT * FROM {table_name} ORDER BY id ASC", conn)
-            df.to_csv(export_file, index=False)
-            logger.info(f"Exported {len(df)} rows from '{table_name}' to {export_file}")
-            return export_file
+    def query_latest(self, table_name: str) -> Optional[Dict[str, Any]]:
+        records = self.query_table(table_name, limit=1)
+        return records[0] if records else None
+
+    def export_table_csv(self, table_name: str, output_path: Any) -> Path:
+        """Exports all records from a SQLite table to a CSV file."""
+        out = Path(output_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        records = self.query_table(table_name, limit=100000)
+        df = pd.DataFrame(records)
+        df.to_csv(out, index=False)
+        logger.info(f"Exported {len(df)} rows from {table_name} to {out}")
+        return out

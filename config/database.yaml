@@ -3,7 +3,7 @@
 influxdb:
   url: "http://localhost:8086"
   token: "floattwin-super-secret-admin-token-2026"
-  org: "floattwin_org"
+  org: "floattwin"
   bucket: "floattwin_telemetry"
   retention_days: 30
   timeout_ms: 10000
@@ -13,6 +13,13 @@ influxdb:
 measurements:
   environmental: "environmental_telemetry"
   electrical: "electrical_telemetry"
+  environmental_data: "environmental_data"
+  electrical_data: "electrical_data"
+  panel_data: "panel_data"
+  platform_data: "platform_data"
+  inverter_data: "inverter_data"
+  fault_events: "fault_events"
+  system_health: "system_health"
   farm_status: "farm_status"
   twin_state: "twin_state"
   anomaly_events: "anomaly_events"

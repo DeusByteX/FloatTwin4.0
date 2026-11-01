@@ -1,0 +1,123 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "gridPos": { "h": 4, "w": 3, "x": 0, "y": 0 },
+      "type": "stat",
+      "title": "Platform A Power",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"platform_data\" and r.platform_id == \"PLATFORM_A\" and r._field == \"dc_power_kw\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "kW", "color": { "mode": "fixed", "fixedColor": "cyan" } }, "overrides": [] }
+    },
+    {
+      "id": 2,
+      "gridPos": { "h": 4, "w": 3, "x": 3, "y": 0 },
+      "type": "stat",
+      "title": "Platform B Power",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"platform_data\" and r.platform_id == \"PLATFORM_B\" and r._field == \"dc_power_kw\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "kW", "color": { "mode": "fixed", "fixedColor": "blue" } }, "overrides": [] }
+    },
+    {
+      "id": 3,
+      "gridPos": { "h": 4, "w": 3, "x": 6, "y": 0 },
+      "type": "stat",
+      "title": "Platform C Power",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"platform_data\" and r.platform_id == \"PLATFORM_C\" and r._field == \"dc_power_kw\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "kW", "color": { "mode": "fixed", "fixedColor": "purple" } }, "overrides": [] }
+    },
+    {
+      "id": 4,
+      "gridPos": { "h": 4, "w": 3, "x": 9, "y": 0 },
+      "type": "stat",
+      "title": "Platform D Power",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"platform_data\" and r.platform_id == \"PLATFORM_D\" and r._field == \"dc_power_kw\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "kW", "color": { "mode": "fixed", "fixedColor": "teal" } }, "overrides": [] }
+    },
+    {
+      "id": 5,
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 4 },
+      "type": "stat",
+      "title": "Working Modules",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"panel_data\" and r._field == \"working_panels\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } }, "overrides": [] }
+    },
+    {
+      "id": 6,
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 4 },
+      "type": "stat",
+      "title": "Failed Modules",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"panel_data\" and r._field == \"failed_panels\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } }, "overrides": [] }
+    },
+    {
+      "id": 7,
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 4 },
+      "type": "stat",
+      "title": "Shaded Modules",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"panel_data\" and r._field == \"shaded_panels\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 1 }] } }, "overrides": [] }
+    },
+    {
+      "id": 8,
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "type": "timeseries",
+      "title": "Platform-Wise DC Power Generation Comparison (kW)",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -1h) |> filter(fn: (r) => r._measurement == \"platform_data\" and r._field == \"dc_power_kw\")",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": ["floattwin", "platforms", "panels"],
+  "time": { "from": "now-1h", "to": "now" },
+  "timezone": "browser",
+  "title": "FloatTwin 4.0 - Platform and Panel Monitoring",
+  "uid": "floattwin-platform-monitoring",
+  "version": 2
+}

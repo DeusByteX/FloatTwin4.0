@@ -16,6 +16,18 @@ from simulation.environment import EnvironmentalModel, EnvironmentalState
 from simulation.solar_model import SolarPVModel, PVOutputState
 from simulation.inverter import InverterModel, InverterOutputState
 from simulation.fault_injection import FaultInjectionManager
+from mqtt.publisher import FloatTwinMQTTPublisher
+from database.influx_client import FloatTwinDatabaseClient
+from mqtt.schemas import (
+    EnvironmentalTelemetryMessage,
+    ElectricalTelemetryMessage,
+    PanelTelemetryMessage,
+    PlatformTelemetryMessage,
+    InverterTelemetryMessage,
+    FaultEventMessage,
+    TwinStateMessage,
+    SystemStatusMessage,
+)
 from utils.logger import setup_logger
 
 logger = setup_logger("simulation_engine")
@@ -95,6 +107,11 @@ class RealTimeSimulationEngine:
 
         # WebSocket Broadcast Subscribers
         self._websocket_subscribers: Set[Any] = set()
+
+        # Step 3 IoT Infrastructure
+        self.mqtt_publisher = FloatTwinMQTTPublisher()
+        self.db_client = FloatTwinDatabaseClient()
+        self._last_mqtt_reconnect_time: float = 0.0
 
         # Background Thread Control
         self._thread: Optional[threading.Thread] = None
@@ -276,19 +293,30 @@ class RealTimeSimulationEngine:
 
     # --- Background Execution Loop ---
     def start_background_loop(self):
-        """Starts continuous ticking in a dedicated daemon thread."""
+        """Starts continuous ticking in a dedicated daemon thread and initiates MQTT."""
         if self._thread and self._thread.is_alive():
             return
         self._stop_event.clear()
+        
+        # Connect to MQTT non-blockingly
+        try:
+            self.mqtt_publisher.connect(timeout=1.0)
+        except Exception as e:
+            logger.debug(f"Initial MQTT broker connection skipped: {e}")
+
         self._thread = threading.Thread(target=self._run_loop, daemon=True, name="FloatTwinSimThread")
         self._thread.start()
         logger.info("Simulation background thread spawned.")
 
     def stop_background_loop(self):
-        """Gracefully halts background ticking."""
+        """Gracefully halts background ticking and disconnects publisher."""
         self._stop_event.set()
         if self._thread and self._thread.is_alive():
             self._thread.join(timeout=2.0)
+        try:
+            self.mqtt_publisher.disconnect()
+        except Exception:
+            pass
         logger.info("Simulation background thread stopped.")
 
     def _run_loop(self):
@@ -296,9 +324,241 @@ class RealTimeSimulationEngine:
         while not self._stop_event.is_set():
             if self.is_running:
                 telemetry = self.step()
-                # Broadcast to WebSockets
+                # 1. Broadcast to WebSockets
                 self._broadcast_websocket(telemetry.dict())
+                # 2. Publish to MQTT Topics (Non-blocking)
+                self._publish_mqtt(telemetry)
+                # 3. Write to InfluxDB & SQLite (Non-blocking)
+                self._persist_telemetry(telemetry)
             time.sleep(self.tick_interval_real_seconds)
+
+    def _publish_mqtt(self, telemetry: SimulationTelemetryModel):
+        """Dispatches real-time simulation telemetry across MQTT topic namespace."""
+        now = time.time()
+        if not self.mqtt_publisher.is_connected:
+            if now - self._last_mqtt_reconnect_time > 10.0:
+                self._last_mqtt_reconnect_time = now
+                try:
+                    self.mqtt_publisher.connect(timeout=0.2)
+                except Exception:
+                    pass
+            if not self.mqtt_publisher.is_connected:
+                return
+
+        try:
+            # 1. Environment: floattwin/farm01/environment
+            env_msg = EnvironmentalTelemetryMessage(
+                farm_id="FLOATTWIN_001",
+                asset_id="ENV_01",
+                timestamp=telemetry.timestamp,
+                solar_irradiance_w_m2=telemetry.solar_irradiance_w_m2,
+                ambient_temperature_c=telemetry.ambient_temperature_c,
+                water_temperature_c=telemetry.water_temperature_c,
+                relative_humidity_pct=telemetry.relative_humidity_pct,
+                wind_speed_m_s=telemetry.wind_speed_m_s,
+            )
+            self.mqtt_publisher.publish_environment(env_msg)
+
+            # 2. Electrical: floattwin/farm01/electrical
+            elec_msg = ElectricalTelemetryMessage(
+                farm_id="FLOATTWIN_001",
+                asset_id="ELEC_01",
+                timestamp=telemetry.timestamp,
+                cell_temperature_c=telemetry.solar_panel_temperature_c,
+                cooling_offset_c=telemetry.cooling_offset_c,
+                dc_power_kw=telemetry.dc_power_kw,
+                dc_voltage_v=telemetry.dc_voltage_v,
+                dc_current_a=telemetry.dc_current_a,
+                ac_output_power_kw=telemetry.ac_power_kw,
+                inverter_efficiency=telemetry.inverter_efficiency_pct / 100.0,
+                is_clipping=telemetry.is_clipping,
+                cumulative_energy_kwh=telemetry.daily_energy_generation_kwh,
+                system_efficiency_pct=telemetry.system_efficiency_pct,
+            )
+            self.mqtt_publisher.publish_electrical(elec_msg)
+
+            # 3. Panels: floattwin/farm01/panels
+            faults = telemetry.active_faults or {}
+            pf = faults.get("panel_failure", {})
+            ps = faults.get("partial_shading", {})
+            panel_msg = PanelTelemetryMessage(
+                farm_id="FLOATTWIN_001",
+                asset_id="PANELS_ALL",
+                timestamp=telemetry.timestamp,
+                total_panels=telemetry.total_panels,
+                rated_panel_wp=telemetry.rated_panel_wp,
+                working_panels_count=telemetry.total_panels - pf.get("failed_count", 0),
+                failed_panels_count=pf.get("failed_count", 0),
+                shaded_panels_count=ps.get("shaded_count", 0),
+                failed_indices=pf.get("failed_indices", []),
+                shaded_indices=ps.get("shaded_indices", []),
+                effective_capacity_ratio=(telemetry.total_panels - pf.get("failed_count", 0)) / telemetry.total_panels,
+            )
+            self.mqtt_publisher.publish_panels(panel_msg)
+
+            # 4. Platforms: floattwin/farm01/platforms
+            for p in telemetry.platform_sections:
+                plat_msg = PlatformTelemetryMessage(
+                    farm_id="FLOATTWIN_001",
+                    platform_id=p.get("platform_id", "PLATFORM_A"),
+                    platform_index=ord(p.get("platform_id", "A")[-1]) - ord('A') if p.get("platform_id") else 0,
+                    timestamp=telemetry.timestamp,
+                    total_modules=p.get("total_modules", 50),
+                    working_modules=p.get("working_modules", 50),
+                    failed_modules=p.get("failed_modules", 0),
+                    shaded_modules=p.get("shaded_modules", 0),
+                    dc_power_kw=p.get("dc_power_kw", 0.0),
+                    status=p.get("status", "nominal"),
+                )
+                self.mqtt_publisher.publish_platform(plat_msg)
+
+            # 5. Inverters: floattwin/farm01/inverters
+            inv_fault = faults.get("inverter_failure", {})
+            inv_msg = InverterTelemetryMessage(
+                farm_id="FLOATTWIN_001",
+                inverter_id="INV_001",
+                timestamp=telemetry.timestamp,
+                rated_capacity_kw=100.0,
+                dc_input_power_kw=telemetry.dc_power_kw,
+                ac_output_power_kw=telemetry.ac_power_kw,
+                efficiency=telemetry.inverter_efficiency_pct / 100.0,
+                efficiency_pct=telemetry.inverter_efficiency_pct,
+                is_clipping=telemetry.is_clipping,
+                is_operating=telemetry.ac_power_kw > 0.0,
+                is_tripped=inv_fault.get("is_tripped", False),
+                tripped_reason=inv_fault.get("tripped_reason", ""),
+            )
+            self.mqtt_publisher.publish_inverter(inv_msg)
+
+            # 6. Fault Events: floattwin/farm01/faults (QoS 1)
+            total_faults = pf.get("failed_count", 0) + ps.get("shaded_count", 0) + (1 if inv_fault.get("is_tripped") else 0)
+            if total_faults > 0:
+                fault_event = FaultEventMessage(
+                    farm_id="FLOATTWIN_001",
+                    asset_id="FAULT_MONITOR",
+                    timestamp=telemetry.timestamp,
+                    event_id=f"FLT_{int(now * 1000) % 1000000}",
+                    event_type="active_faults",
+                    severity="CRITICAL" if inv_fault.get("is_tripped") or pf.get("failed_count", 0) > 20 else "WARNING",
+                    affected_component="ARRAY",
+                    details=faults,
+                    is_active=True,
+                )
+                self.mqtt_publisher.publish_fault(fault_event)
+
+            # 7. System Status: floattwin/farm01/system/status
+            status_msg = SystemStatusMessage(
+                farm_id="FLOATTWIN_001",
+                asset_id="SYSTEM",
+                timestamp=telemetry.timestamp,
+                simulation_status="RUNNING" if telemetry.is_running else "STOPPED",
+                installed_capacity_kw=telemetry.installed_capacity_kw,
+                total_panels=telemetry.total_panels,
+                elapsed_seconds=telemetry.elapsed_seconds,
+                uptime_seconds=telemetry.elapsed_seconds,
+                heartbeat_seq=self.step_index,
+                active_faults_count=total_faults,
+            )
+            self.mqtt_publisher.publish_system_status(status_msg)
+
+            # 8. Twin State: floattwin/farm01/twin/state
+            twin_msg = TwinStateMessage(
+                farm_id="FLOATTWIN_001",
+                asset_id="TWIN_01",
+                timestamp=telemetry.timestamp,
+                twin_status="ONLINE" if telemetry.is_running else "STANDBY",
+                generation_kw=telemetry.ac_power_kw,
+                irradiance_w_m2=telemetry.solar_irradiance_w_m2,
+                cell_temperature_c=telemetry.solar_panel_temperature_c,
+                water_temperature_c=telemetry.water_temperature_c,
+                active_alerts=total_faults,
+                stale_duration_seconds=0.0,
+                sync_latency_ms=1.5,
+                last_physical_timestamp=telemetry.timestamp,
+            )
+            self.mqtt_publisher.publish_twin_state(twin_msg)
+
+        except Exception as e:
+            logger.debug(f"Error publishing simulation frame over MQTT: {e}")
+
+    def _persist_telemetry(self, telemetry: SimulationTelemetryModel):
+        """Writes real-time simulation observations into InfluxDB and local SQLite."""
+        try:
+            t_dict = telemetry.model_dump()
+            faults = telemetry.active_faults or {}
+            pf = faults.get("panel_failure", {})
+            ps = faults.get("partial_shading", {})
+            inv_fault = faults.get("inverter_failure", {})
+
+            # 1. Environmental
+            self.db_client.write_environmental(t_dict)
+            # 2. Electrical
+            self.db_client.write_electrical(t_dict)
+            # 3. Panel Data
+            self.db_client.write_panel_data({
+                "farm_id": "FLOATTWIN_001",
+                "timestamp": telemetry.timestamp,
+                "total_panels": telemetry.total_panels,
+                "working_panels_count": telemetry.total_panels - pf.get("failed_count", 0),
+                "failed_panels_count": pf.get("failed_count", 0),
+                "shaded_panels_count": ps.get("shaded_count", 0),
+                "effective_capacity_ratio": (telemetry.total_panels - pf.get("failed_count", 0)) / telemetry.total_panels,
+            })
+            # 4. Platform Data
+            for p in telemetry.platform_sections:
+                p_dict = dict(p)
+                p_dict["farm_id"] = "FLOATTWIN_001"
+                p_dict["timestamp"] = telemetry.timestamp
+                self.db_client.write_platform_data(p_dict)
+            # 5. Inverter Data
+            self.db_client.write_inverter_data({
+                "farm_id": "FLOATTWIN_001",
+                "inverter_id": "INV_001",
+                "timestamp": telemetry.timestamp,
+                "rated_capacity_kw": 100.0,
+                "dc_input_power_kw": telemetry.dc_power_kw,
+                "ac_output_power_kw": telemetry.ac_power_kw,
+                "efficiency": telemetry.inverter_efficiency_pct / 100.0,
+                "is_clipping": telemetry.is_clipping,
+                "is_tripped": inv_fault.get("is_tripped", False),
+            })
+            # 6. Fault Events
+            total_faults = pf.get("failed_count", 0) + ps.get("shaded_count", 0) + (1 if inv_fault.get("is_tripped") else 0)
+            if total_faults > 0:
+                self.db_client.write_fault_event({
+                    "farm_id": "FLOATTWIN_001",
+                    "event_id": f"FLT_{int(time.time() * 1000) % 1000000}",
+                    "timestamp": telemetry.timestamp,
+                    "event_type": "active_faults",
+                    "severity": "CRITICAL" if inv_fault.get("is_tripped") or pf.get("failed_count", 0) > 20 else "WARNING",
+                    "affected_component": "ARRAY",
+                    "details": faults,
+                    "is_active": True,
+                })
+            # 7. System Health
+            self.db_client.write_system_health({
+                "farm_id": "FLOATTWIN_001",
+                "timestamp": telemetry.timestamp,
+                "simulation_status": "RUNNING" if telemetry.is_running else "STOPPED",
+                "installed_capacity_kw": telemetry.installed_capacity_kw,
+                "total_panels": telemetry.total_panels,
+                "uptime_seconds": telemetry.elapsed_seconds,
+                "active_faults_count": total_faults,
+            })
+            # 8. Twin State
+            self.db_client.write_twin_state({
+                "farm_id": "FLOATTWIN_001",
+                "timestamp": telemetry.timestamp,
+                "twin_status": "ONLINE" if telemetry.is_running else "STANDBY",
+                "generation_kw": telemetry.ac_power_kw,
+                "irradiance": telemetry.solar_irradiance_w_m2,
+                "cell_temp": telemetry.solar_panel_temperature_c,
+                "water_temp": telemetry.water_temperature_c,
+                "active_alerts": total_faults,
+                "sync_latency_ms": 1.5,
+            })
+        except Exception as e:
+            logger.debug(f"Error persisting simulation frame: {e}")
 
     # --- WebSocket Broadcast Mechanism ---
     def register_websocket(self, ws: Any):

@@ -1,0 +1,124 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "gridPos": { "h": 4, "w": 3, "x": 0, "y": 0 },
+      "type": "stat",
+      "title": "Solar Irradiance",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"environmental_data\" and r._field == \"solar_irradiance\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "W/m²", "color": { "mode": "fixed", "fixedColor": "amber" } }, "overrides": [] }
+    },
+    {
+      "id": 2,
+      "gridPos": { "h": 4, "w": 3, "x": 3, "y": 0 },
+      "type": "stat",
+      "title": "Floating Cell Temperature",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_data\" and r._field == \"cell_temp\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "°C", "color": { "mode": "fixed", "fixedColor": "rose" } }, "overrides": [] }
+    },
+    {
+      "id": 3,
+      "gridPos": { "h": 4, "w": 3, "x": 6, "y": 0 },
+      "type": "stat",
+      "title": "Ambient Air Temperature",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"environmental_data\" and r._field == \"ambient_temp\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "°C", "color": { "mode": "fixed", "fixedColor": "yellow" } }, "overrides": [] }
+    },
+    {
+      "id": 4,
+      "gridPos": { "h": 4, "w": 3, "x": 9, "y": 0 },
+      "type": "stat",
+      "title": "Water Cooling Offset (ΔT)",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_data\" and r._field == \"cooling_offset\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "°C", "color": { "mode": "fixed", "fixedColor": "green" } }, "overrides": [] }
+    },
+    {
+      "id": 5,
+      "gridPos": { "h": 7, "w": 6, "x": 0, "y": 4 },
+      "type": "timeseries",
+      "title": "Diurnal Solar Irradiance Curve (W/m²)",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -12h) |> filter(fn: (r) => r._measurement == \"environmental_data\" and r._field == \"solar_irradiance\")",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "gridPos": { "h": 7, "w": 6, "x": 6, "y": 4 },
+      "type": "timeseries",
+      "title": "Thermal Comparison: Floating PV vs Ambient Air",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -12h) |> filter(fn: (r) => r._measurement == \"electrical_data\" and r._field == \"cell_temp\")",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        },
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -12h) |> filter(fn: (r) => r._measurement == \"environmental_data\" and (r._field == \"ambient_temp\" or r._field == \"water_temp\"))",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 11 },
+      "type": "timeseries",
+      "title": "Wind Speed Trends (m/s)",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -12h) |> filter(fn: (r) => r._measurement == \"environmental_data\" and r._field == \"wind_speed\")",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 11 },
+      "type": "timeseries",
+      "title": "Relative Humidity Trends (%)",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -12h) |> filter(fn: (r) => r._measurement == \"environmental_data\" and r._field == \"humidity\")",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": ["floattwin", "environmental", "weather"],
+  "time": { "from": "now-6h", "to": "now" },
+  "timezone": "browser",
+  "title": "FloatTwin 4.0 - Environmental Monitoring",
+  "uid": "floattwin-environmental-monitoring",
+  "version": 2
+}

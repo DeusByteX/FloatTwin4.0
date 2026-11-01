@@ -7,10 +7,10 @@ services:
     container_name: floattwin_mosquitto
     restart: unless-stopped
     ports:
-      - "1883:1883"
-      - "9001:9001"
+      - "${MOSQUITTO_PORT:-1883}:1883"
+      - "${MOSQUITTO_WS_PORT:-9001}:9001"
     volumes:
-      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infrastructure/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - mosquitto_data:/mosquitto/data
       - mosquitto_log:/mosquitto/log
     healthcheck:
@@ -25,15 +25,15 @@ services:
     container_name: floattwin_influxdb
     restart: unless-stopped
     ports:
-      - "8086:8086"
+      - "${INFLUXDB_PORT:-8086}:8086"
     environment:
-      - DOCKER_INFLUXDB_INIT_MODE=setup
-      - DOCKER_INFLUXDB_INIT_USERNAME=admin
-      - DOCKER_INFLUXDB_INIT_PASSWORD=floattwin_password_2026
-      - DOCKER_INFLUXDB_INIT_ORG=floattwin_org
-      - DOCKER_INFLUXDB_INIT_BUCKET=floattwin_telemetry
-      - DOCKER_INFLUXDB_INIT_RETENTION=30d
-      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=floattwin-super-secret-admin-token-2026
+      - DOCKER_INFLUXDB_INIT_MODE=${INFLUXDB_INIT_MODE:-setup}
+      - DOCKER_INFLUXDB_INIT_USERNAME=${INFLUXDB_USER:-admin}
+      - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUXDB_PASSWORD:-floattwin_password_2026}
+      - DOCKER_INFLUXDB_INIT_ORG=${INFLUXDB_ORG:-floattwin}
+      - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUXDB_BUCKET:-floattwin_telemetry}
+      - DOCKER_INFLUXDB_INIT_RETENTION=${INFLUXDB_RETENTION:-30d}
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUXDB_ADMIN_TOKEN:-floattwin-super-secret-admin-token-2026}
     volumes:
       - influxdb_data:/var/lib/influxdb2
     healthcheck:
@@ -42,13 +42,13 @@ services:
       timeout: 5s
       retries: 3
 
-  # 3. Node-RED Telemetry Orchestration
+  # 3. Node-RED Telemetry Orchestrator
   nodered:
     image: nodered/node-red:latest
     container_name: floattwin_nodered
     restart: unless-stopped
     ports:
-      - "1880:1880"
+      - "${NODERED_PORT:-1880}:1880"
     depends_on:
       mosquitto:
         condition: service_healthy
@@ -64,14 +64,14 @@ services:
     container_name: floattwin_grafana
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${GRAFANA_PORT:-3000}:3000"
     depends_on:
       influxdb:
         condition: service_healthy
     environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=admin
-      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=${GRAFANA_ALLOW_SIGN_UP:-false}
     volumes:
       - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
       - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro

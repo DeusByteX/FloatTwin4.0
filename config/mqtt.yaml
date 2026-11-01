@@ -1,15 +1,17 @@
 # FloatTwin 4.0 - MQTT Broker & Topic Configuration
+# Standardized industrial IoT hierarchy for 100 kWp Floating Solar Farm
 
 broker:
   host: "localhost"
   port: 1883
+  websocket_port: 9001
   keepalive: 60
   client_id_prefix: "floattwin"
   reconnect_min_delay_s: 1.0
-  reconnect_max_delay_s: 120.0
+  reconnect_max_delay_s: 60.0
   clean_session: true
   auth:
-    enabled: false                 # Unauthenticated for isolated local development
+    enabled: false
     username: ""
     password: ""
 
@@ -17,24 +19,32 @@ topics:
   prefix: "floattwin/farm01"
   environment: "floattwin/farm01/environment"
   electrical: "floattwin/farm01/electrical"
-  status: "floattwin/farm01/status"
+  panels: "floattwin/farm01/panels"
+  platforms: "floattwin/farm01/platforms"
+  inverters: "floattwin/farm01/inverters"
+  faults: "floattwin/farm01/faults"
   twin_state: "floattwin/farm01/twin/state"
-  alerts: "floattwin/farm01/alerts"
-  decision: "floattwin/farm01/decision"
-  control: "floattwin/farm01/control"
+  system_status: "floattwin/farm01/system/status"
 
 qos:
-  telemetry: 0
-  status: 1
-  alerts: 1
+  environment: 0
+  electrical: 0
+  panels: 1
+  platforms: 1
+  inverters: 1
+  faults: 1
   twin_state: 1
-  decision: 1
+  system_status: 1
 
 retained:
-  status: true
+  environment: false
+  electrical: false
+  panels: true
+  platforms: true
+  inverters: true
+  faults: false
   twin_state: true
-  alerts: false
-  telemetry: false
+  system_status: true
 
 health:
   heartbeat_interval_seconds: 10

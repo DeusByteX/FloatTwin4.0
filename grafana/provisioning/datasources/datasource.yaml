@@ -9,7 +9,7 @@ datasources:
     isDefault: true
     jsonData:
       version: Flux
-      organization: floattwin_org
+      organization: floattwin
       defaultBucket: floattwin_telemetry
       tlsSkipVerify: true
     secureJsonData:

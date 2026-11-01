@@ -1,0 +1,102 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "gridPos": { "h": 4, "w": 3, "x": 0, "y": 0 },
+      "type": "gauge",
+      "title": "Array DC Voltage",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_data\" and r._field == \"dc_voltage\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "volt", "min": 0, "max": 1000, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 900 }] } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "gridPos": { "h": 4, "w": 3, "x": 3, "y": 0 },
+      "type": "gauge",
+      "title": "Array DC Current",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_data\" and r._field == \"dc_current\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "amp", "min": 0, "max": 300, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 240 }] } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "gridPos": { "h": 4, "w": 3, "x": 6, "y": 0 },
+      "type": "stat",
+      "title": "Inverter AC Power",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_data\" and r._field == \"ac_power\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "kW", "color": { "mode": "fixed", "fixedColor": "emerald" } }, "overrides": [] }
+    },
+    {
+      "id": 4,
+      "gridPos": { "h": 4, "w": 3, "x": 9, "y": 0 },
+      "type": "stat",
+      "title": "Inverter Conversion Efficiency",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_data\" and r._field == \"efficiency\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percentunit", "color": { "mode": "fixed", "fixedColor": "violet" } }, "overrides": [] }
+    },
+    {
+      "id": 5,
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 4 },
+      "type": "timeseries",
+      "title": "DC vs AC Power Conversion Trends",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -2h) |> filter(fn: (r) => r._measurement == \"electrical_data\" and (r._field == \"dc_power\" or r._field == \"ac_power\"))",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "gridPos": { "h": 8, "w": 6, "x": 6, "y": 4 },
+      "type": "timeseries",
+      "title": "Daily Cumulative Energy Accumulation (kWh)",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -24h) |> filter(fn: (r) => r._measurement == \"electrical_data\" and r._field == \"energy_kwh\")",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": ["floattwin", "electrical", "inverter"],
+  "time": { "from": "now-2h", "to": "now" },
+  "timezone": "browser",
+  "title": "FloatTwin 4.0 - Electrical Performance",
+  "uid": "floattwin-electrical-performance",
+  "version": 2
+}

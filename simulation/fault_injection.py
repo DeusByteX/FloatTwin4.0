@@ -204,6 +204,7 @@ class FaultInjectionManager:
                 "total_modules": self.MODULES_PER_PLATFORM,
                 "failed_modules": p_failed,
                 "shaded_modules": p_shaded,
+                "shade_factor": shade_factor if p_shaded > 0 else 0.0,
                 "status": p_status,
             })
 

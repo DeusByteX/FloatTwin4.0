@@ -52,6 +52,11 @@ class FloatTwinMQTTSubscriber:
         self.callbacks: Dict[str, List[Callable[[Any], None]]] = {
             self.config.topics.environment: [],
             self.config.topics.electrical: [],
+            self.config.topics.panels: [],
+            self.config.topics.platforms: [],
+            self.config.topics.inverters: [],
+            self.config.topics.faults: [],
+            self.config.topics.system_status: [],
             self.config.topics.status: [],
             self.config.topics.twin_state: [],
             self.config.topics.alerts: [],

@@ -1,9 +1,12 @@
 """
-FloatTwin 4.0 - Resilient MQTT Telemetry Publisher.
-Publishes environmental, electrical, status, and alert telemetry with Paho MQTT.
+FloatTwin 4.0 - Resilient Industrial MQTT Telemetry Publisher.
+Publishes environmental, electrical, panels, platforms, inverters, faults,
+twin state, and system status telemetry across the floattwin/farm01/# namespace.
+Guarantees non-blocking execution to ensure simulation ticks continue even if broker is offline.
 """
 import json
 import time
+import threading
 from typing import Optional, Dict, Any
 import paho.mqtt.client as mqtt
 
@@ -11,7 +14,12 @@ from config.loader import MQTTConfig, load_mqtt_config
 from mqtt.schemas import (
     EnvironmentalTelemetryMessage,
     ElectricalTelemetryMessage,
-    FarmStatusMessage,
+    PanelTelemetryMessage,
+    PlatformTelemetryMessage,
+    InverterTelemetryMessage,
+    FaultEventMessage,
+    TwinStateMessage,
+    SystemStatusMessage,
     AlertMessage,
 )
 from utils.logger import setup_logger
@@ -21,13 +29,13 @@ logger = setup_logger("mqtt_publisher")
 
 class FloatTwinMQTTPublisher:
     """
-    Robust MQTT publisher with reconnection backoff, schema serialization,
-    and QoS handling.
+    Robust MQTT publisher with non-blocking execution, background reconnection,
+    schema serialization, and QoS handling for Step 3.
     """
 
     def __init__(self, config: Optional[MQTTConfig] = None):
         self.config = config or load_mqtt_config()
-        self.client_id = f"{self.config.broker.client_id_prefix}_pub_{int(time.time())}"
+        self.client_id = f"{self.config.broker.client_id_prefix}_pub_{int(time.time() * 1000) % 1000000}"
         
         # Paho MQTT v2 client setup
         self.client = mqtt.Client(
@@ -48,24 +56,30 @@ class FloatTwinMQTTPublisher:
 
         self.is_connected = False
         self.published_message_count = 0
+        self._lock = threading.Lock()
+        self._reconnect_thread: Optional[threading.Thread] = None
 
     def _on_connect(self, client, userdata, flags, reason_code, properties=None):
         if reason_code == 0:
-            self.is_connected = True
-            logger.info(f"MQTT Publisher connected to {self.config.broker.host}:{self.config.broker.port}")
+            with self._lock:
+                self.is_connected = True
+            logger.info(f"MQTT Publisher connected to broker at {self.config.broker.host}:{self.config.broker.port}")
         else:
-            self.is_connected = False
+            with self._lock:
+                self.is_connected = False
             logger.warning(f"MQTT Publisher connection failed with reason code: {reason_code}")
 
     def _on_disconnect(self, client, userdata, disconnect_flags, reason_code, properties=None):
-        self.is_connected = False
-        logger.warning(f"MQTT Publisher disconnected. Reason: {reason_code}")
+        with self._lock:
+            self.is_connected = False
+        logger.warning(f"MQTT Publisher disconnected from broker. Reason: {reason_code}")
 
     def _on_publish(self, client, userdata, mid, reason_code=None, properties=None):
-        self.published_message_count += 1
+        with self._lock:
+            self.published_message_count += 1
 
-    def connect(self, timeout: float = 5.0) -> bool:
-        """Connects to the configured MQTT broker with retry."""
+    def connect(self, timeout: float = 2.0) -> bool:
+        """Connects to the configured MQTT broker non-blockingly."""
         try:
             self.client.connect(
                 host=self.config.broker.host,
@@ -80,54 +94,108 @@ class FloatTwinMQTTPublisher:
 
             return self.is_connected
         except Exception as e:
-            logger.warning(f"Failed to connect to MQTT broker ({self.config.broker.host}:{self.config.broker.port}): {e}")
-            self.is_connected = False
+            logger.info(f"Local MQTT broker offline at {self.config.broker.host}:{self.config.broker.port} ({e})")
+            with self._lock:
+                self.is_connected = False
             return False
 
     def disconnect(self):
-        """Disconnects and terminates the background loop."""
+        """Gracefully terminates connection and background loop."""
         try:
             self.client.loop_stop()
             self.client.disconnect()
-            self.is_connected = False
+            with self._lock:
+                self.is_connected = False
         except Exception as e:
             logger.debug(f"Error during disconnect: {e}")
 
     def publish_json(self, topic: str, payload: Dict[str, Any], qos: int = 0, retain: bool = False) -> bool:
-        """Serializes and publishes a JSON payload to a specified MQTT topic."""
+        """Serializes and publishes a JSON payload without blocking."""
+        if not self.is_connected:
+            return False
         try:
             json_str = json.dumps(payload)
             info = self.client.publish(topic, payload=json_str, qos=qos, retain=retain)
             return info.rc == mqtt.MQTT_ERR_SUCCESS
         except Exception as e:
-            logger.error(f"Failed to publish message to {topic}: {e}")
+            logger.warning(f"Failed publishing to {topic}: {e}")
             return False
 
+    # --- Step 3 Standard Topic Publishers ---
     def publish_environment(self, msg: EnvironmentalTelemetryMessage) -> bool:
+        """Publishes to floattwin/farm01/environment"""
         return self.publish_json(
             self.config.topics.environment,
             msg.model_dump(),
-            qos=self.config.qos.telemetry,
-            retain=self.config.retained.telemetry,
+            qos=self.config.qos.environment,
+            retain=self.config.retained.environment,
         )
 
     def publish_electrical(self, msg: ElectricalTelemetryMessage) -> bool:
+        """Publishes to floattwin/farm01/electrical"""
         return self.publish_json(
             self.config.topics.electrical,
             msg.model_dump(),
-            qos=self.config.qos.telemetry,
-            retain=self.config.retained.telemetry,
+            qos=self.config.qos.electrical,
+            retain=self.config.retained.electrical,
         )
 
-    def publish_status(self, msg: FarmStatusMessage) -> bool:
+    def publish_panels(self, msg: PanelTelemetryMessage) -> bool:
+        """Publishes to floattwin/farm01/panels"""
         return self.publish_json(
-            self.config.topics.status,
+            self.config.topics.panels,
             msg.model_dump(),
-            qos=self.config.qos.status,
-            retain=self.config.retained.status,
+            qos=self.config.qos.panels,
+            retain=self.config.retained.panels,
+        )
+
+    def publish_platform(self, msg: PlatformTelemetryMessage) -> bool:
+        """Publishes to floattwin/farm01/platforms"""
+        return self.publish_json(
+            self.config.topics.platforms,
+            msg.model_dump(),
+            qos=self.config.qos.platforms,
+            retain=self.config.retained.platforms,
+        )
+
+    def publish_inverter(self, msg: InverterTelemetryMessage) -> bool:
+        """Publishes to floattwin/farm01/inverters"""
+        return self.publish_json(
+            self.config.topics.inverters,
+            msg.model_dump(),
+            qos=self.config.qos.inverters,
+            retain=self.config.retained.inverters,
+        )
+
+    def publish_fault(self, msg: FaultEventMessage) -> bool:
+        """Publishes to floattwin/farm01/faults (QoS 1)"""
+        return self.publish_json(
+            self.config.topics.faults,
+            msg.model_dump(),
+            qos=self.config.qos.faults,
+            retain=self.config.retained.faults,
+        )
+
+    def publish_system_status(self, msg: SystemStatusMessage) -> bool:
+        """Publishes to floattwin/farm01/system/status (QoS 1, Retained)"""
+        return self.publish_json(
+            self.config.topics.system_status,
+            msg.model_dump(),
+            qos=self.config.qos.system_status,
+            retain=self.config.retained.system_status,
+        )
+
+    def publish_twin_state(self, msg: TwinStateMessage) -> bool:
+        """Publishes to floattwin/farm01/twin/state"""
+        return self.publish_json(
+            self.config.topics.twin_state,
+            msg.model_dump(),
+            qos=self.config.qos.twin_state,
+            retain=self.config.retained.twin_state,
         )
 
     def publish_alert(self, msg: AlertMessage) -> bool:
+        """Publishes operational alerts to floattwin/farm01/alerts"""
         return self.publish_json(
             self.config.topics.alerts,
             msg.model_dump(),

@@ -1,0 +1,167 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "gridPos": { "h": 4, "w": 3, "x": 0, "y": 0 },
+      "type": "stat",
+      "title": "Installed Capacity",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"system_health\" and r._field == \"installed_capacity_kw\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "kW", "color": { "mode": "fixed", "fixedColor": "blue" } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "gridPos": { "h": 4, "w": 3, "x": 3, "y": 0 },
+      "type": "stat",
+      "title": "Current AC Power",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_data\" and r._field == \"ac_power\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "kW", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "gridPos": { "h": 4, "w": 3, "x": 6, "y": 0 },
+      "type": "stat",
+      "title": "Current DC Power",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_data\" and r._field == \"dc_power\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "kW", "color": { "mode": "fixed", "fixedColor": "cyan" } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "gridPos": { "h": 4, "w": 3, "x": 9, "y": 0 },
+      "type": "stat",
+      "title": "Daily Energy Yield",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -24h) |> filter(fn: (r) => r._measurement == \"electrical_data\" and r._field == \"energy_kwh\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "kWh", "color": { "mode": "fixed", "fixedColor": "purple" } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "gridPos": { "h": 4, "w": 3, "x": 0, "y": 4 },
+      "type": "stat",
+      "title": "Solar Irradiance",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"environmental_data\" and r._field == \"solar_irradiance\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "W/m²", "color": { "mode": "fixed", "fixedColor": "orange" } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "gridPos": { "h": 4, "w": 3, "x": 3, "y": 4 },
+      "type": "stat",
+      "title": "Panel Cell Temp",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_data\" and r._field == \"cell_temp\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "°C", "color": { "mode": "fixed", "fixedColor": "red" } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "gridPos": { "h": 4, "w": 3, "x": 6, "y": 4 },
+      "type": "stat",
+      "title": "Ambient Temp",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"environmental_data\" and r._field == \"ambient_temp\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "°C", "color": { "mode": "fixed", "fixedColor": "yellow" } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "gridPos": { "h": 4, "w": 3, "x": 9, "y": 4 },
+      "type": "stat",
+      "title": "System Status",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"system_health\" and r._field == \"active_faults_count\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] },
+          "mappings": [{ "type": "value", "options": { "0": { "text": "NOMINAL (ONLINE)" } } }]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "type": "timeseries",
+      "title": "Power Generation vs Incident Solar Irradiance",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -1h) |> filter(fn: (r) => r._measurement == \"electrical_data\" and r._field == \"ac_power\")",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        },
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -1h) |> filter(fn: (r) => r._measurement == \"electrical_data\" and r._field == \"dc_power\")",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": ["floattwin", "overview", "scada"],
+  "time": { "from": "now-1h", "to": "now" },
+  "timezone": "browser",
+  "title": "FloatTwin 4.0 - Farm Overview",
+  "uid": "floattwin-farm-overview",
+  "version": 2
+}

@@ -200,16 +200,24 @@ class SolarPVModel:
 
         # Calculate platform sections breakdown
         platform_sections = []
+        nominal_plat_power = (p_dc_w_expected / 1000.0) / self.PLATFORM_COUNT * loss_multiplier
         if platform_statuses:
             for p in platform_statuses:
-                p_cap = max(0, p.get("total_modules", 50) - p.get("failed_modules", 0)) / 50.0
-                p_dc = round((dc_power_kw / self.PLATFORM_COUNT) * p_cap, 2)
+                tot = p.get("total_modules", 50)
+                failed = p.get("failed_modules", 0)
+                shaded = p.get("shaded_modules", 0)
+                s_factor = p.get("shade_factor", 0.0)
+                working = max(0, tot - failed)
+                # Effective modules generating in this platform
+                eff_mod = (working - shaded) + shaded * max(0.0, 1.0 - s_factor)
+                p_factor = (eff_mod / tot) if tot > 0 else 1.0
+                p_dc = round(nominal_plat_power * p_factor, 2)
                 platform_sections.append({
                     "platform_id": p.get("platform_id", "PLATFORM"),
-                    "total_modules": p.get("total_modules", 50),
-                    "working_modules": max(0, p.get("total_modules", 50) - p.get("failed_modules", 0)),
-                    "failed_modules": p.get("failed_modules", 0),
-                    "shaded_modules": p.get("shaded_modules", 0),
+                    "total_modules": tot,
+                    "working_modules": working,
+                    "failed_modules": failed,
+                    "shaded_modules": shaded,
                     "dc_power_kw": p_dc,
                     "status": p.get("status", "nominal"),
                 })
