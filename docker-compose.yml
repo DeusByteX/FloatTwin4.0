@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  # 1. Eclipse Mosquitto MQTT Broker
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: floattwin_mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -t '$$SYS/#' -C 1 -i 'healthcheck' -W 3 || exit 0"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # 2. InfluxDB v2 Time-Series Database
+  influxdb:
+    image: influxdb:2.7
+    container_name: floattwin_influxdb
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=floattwin_password_2026
+      - DOCKER_INFLUXDB_INIT_ORG=floattwin_org
+      - DOCKER_INFLUXDB_INIT_BUCKET=floattwin_telemetry
+      - DOCKER_INFLUXDB_INIT_RETENTION=30d
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=floattwin-super-secret-admin-token-2026
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    healthcheck:
+      test: ["CMD", "curl", "-s", "http://localhost:8086/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # 3. Node-RED Telemetry Orchestration
+  nodered:
+    image: nodered/node-red:latest
+    container_name: floattwin_nodered
+    restart: unless-stopped
+    ports:
+      - "1880:1880"
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+    volumes:
+      - ./node_red/flows.json:/data/flows.json
+      - nodered_data:/data
+
+  # 4. Grafana Industrial Monitoring Suite
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: floattwin_grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+
+volumes:
+  mosquitto_data:
+  mosquitto_log:
+  influxdb_data:
+  nodered_data:
+  grafana_data:

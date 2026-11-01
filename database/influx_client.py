@@ -61,7 +61,8 @@ class FloatTwinDatabaseClient:
             return True
 
         try:
-            ts = datetime.fromisoformat(data["timestamp"].replace("Z", "+00:00"))
+            ts_str = data.get("timestamp") or data.get("last_update") or data.get("last_physical_timestamp")
+            ts = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
             point = (
                 influxdb_client.Point(self.config.measurements.environmental)
                 .tag("farm_id", data.get("farm_id", "FLOATTWIN_001"))
@@ -87,7 +88,8 @@ class FloatTwinDatabaseClient:
             return True
 
         try:
-            ts = datetime.fromisoformat(data["timestamp"].replace("Z", "+00:00"))
+            ts_str = data.get("timestamp") or data.get("last_update") or data.get("last_physical_timestamp")
+            ts = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
             point = (
                 influxdb_client.Point(self.config.measurements.electrical)
                 .tag("farm_id", data.get("farm_id", "FLOATTWIN_001"))
@@ -118,7 +120,8 @@ class FloatTwinDatabaseClient:
             return True
 
         try:
-            ts = datetime.fromisoformat(data["timestamp"].replace("Z", "+00:00"))
+            ts_str = data.get("timestamp") or data.get("last_update") or data.get("last_physical_timestamp")
+            ts = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
             point = (
                 influxdb_client.Point(self.config.measurements.twin_state)
                 .tag("farm_id", data.get("farm_id", "FLOATTWIN_001"))

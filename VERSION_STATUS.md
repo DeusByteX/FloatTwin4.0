@@ -13,10 +13,35 @@
 | **v0.7** | Grafana Industrial Dashboards | Completed | 7 | 0 | 5 Grafana dashboards JSON & provisioning files |
 | **v0.8** | Intelligent Decision & Maintenance Engine | Completed | 6 | 0 | Explainable rule engine, alerts, recommended actions |
 | **v0.9** | Machine Learning Anomaly Detection | Completed | 6 | 0 | Isolation Forest, evaluation metrics (F1/Precision/Recall) |
-| **v1.0** | Complete Integrated System & Docker | In Progress | 0 | 0 | Docker Compose, end-to-end integration, health checks |
-| **v1.1** | Research & Experimental Validation | Pending | - | - | 10 experimental scenarios, data exports, graphs |
+| **v1.0** | Complete Integrated System & Docker | Completed | 3 | 0 | Docker Compose, end-to-end integration, health checks |
+| **v1.1** | Research & Experimental Validation | In Progress | 0 | 0 | 10 experimental scenarios, data exports, graphs |
 | **v1.2** | IEEE Research Manuscript | Pending | - | - | LaTeX paper draft, methodology, verified BibTeX |
 | **v1.3** | Final Verification & Delivery | Pending | - | - | Final regression test, user manual, demo runner |
+
+---
+
+### Version 1.0 Summary
+- **Features Implemented**:
+  - Integrated master application (`main.py`) executing complete cyber-physical loop: simulation -> MQTT publishing -> digital twin synchronization -> intelligent diagnostics -> dual database persistence -> FastAPI live server.
+  - Production Docker Compose manifest (`docker-compose.yml`) provisioning Mosquitto 2.0, InfluxDB 2.7, Grafana 11.1, and Node-RED with healthchecks and persistent volumes.
+  - Windows PowerShell operational scripts (`scripts/setup.ps1`, `scripts/start.ps1`, `scripts/stop.ps1`, `scripts/test.ps1`, `scripts/demo.ps1`).
+  - Comprehensive documentation suite (`docs/installation.md`, `docs/user_manual.md`, `docs/troubleshooting.md`, `docs/testing.md`, `docs/API.md`).
+- **Files Created**:
+  - `docker-compose.yml`
+  - `main.py`
+  - `scripts/setup.ps1`
+  - `scripts/start.ps1`
+  - `scripts/stop.ps1`
+  - `scripts/test.ps1`
+  - `scripts/demo.ps1`
+  - `docs/installation.md`
+  - `docs/user_manual.md`
+  - `docs/troubleshooting.md`
+  - `docs/testing.md`
+  - `docs/API.md`
+  - `tests/end_to_end/test_full_pipeline.py`
+- **Verification Plan**:
+  - 3 new end-to-end integration tests in `test_full_pipeline.py` testing normal lifecycle, fault injection diagnosis, and communication recovery. All 59/59 suite tests passing with 100% success.
 
 ---
 

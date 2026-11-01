@@ -67,6 +67,7 @@ class FloatTwinSimulator:
         config: Optional[SimulationConfig] = None,
         scenario_type: ScenarioType = ScenarioType.EXP01_NORMAL_SUNNY,
         run_id: Optional[str] = None,
+        start_hour: float = 6.0,
     ):
         self.config = config or load_simulation_config()
         self.scenario_manager = ScenarioManager(scenario_type)
@@ -83,7 +84,10 @@ class FloatTwinSimulator:
         self.cumulative_energy_kwh = 0.0
         self.cumulative_ref_yield_kwh = 0.0
         self.step_index = 0
-        self.base_time = datetime(2026, 6, 21, 5, 0, 0, tzinfo=timezone.utc)  # Summer solstice 05:00 UTC
+        self.start_hour = start_hour
+        hour_int = int(start_hour)
+        minute_int = int((start_hour - hour_int) * 60)
+        self.base_time = datetime(2026, 6, 21, hour_int, minute_int, 0, tzinfo=timezone.utc)
 
     def reset(self, new_seed: Optional[int] = None):
         """Resets the simulator state for a fresh execution run."""
@@ -103,8 +107,9 @@ class FloatTwinSimulator:
         mod = self.scenario_manager.get_modifiers(elapsed_seconds, total_duration_s)
 
         # 1. Environmental Simulation
+        effective_time = elapsed_seconds + (self.start_hour * 3600.0)
         env_state: EnvironmentalState = self.env_model.calculate_conditions(
-            time_seconds=elapsed_seconds,
+            time_seconds=effective_time,
             cloud_factor=mod.cloud_factor,
             temp_anomaly_c=mod.ambient_temp_offset_c,
             water_temp_anomaly_c=mod.water_temp_offset_c,

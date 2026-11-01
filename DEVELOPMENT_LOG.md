@@ -2,6 +2,13 @@
 
 ## Chronological Project Execution Record
 
+### 2026-11-01 - Milestone 1.0: Complete Integrated System & Docker Orchestration
+- **End-to-End Orchestrator**: Developed `main.py` driving physical simulation, state machine updates, explainable rules, dual persistence, and background FastAPI diagnostics.
+- **Docker Compose**: Containerized Mosquitto, InfluxDB v2, Node-RED, and Grafana with healthchecks, mapped volumes, and provisioning.
+- **Windows Operational Scripts**: Added `scripts/setup.ps1`, `start.ps1`, `stop.ps1`, `test.ps1`, `demo.ps1`.
+- **System Documentation**: Published manuals for installation, operations, diagnostics, troubleshooting, and REST/MQTT APIs.
+- **Testing**: Added `test_full_pipeline.py` verifying full cyber-physical loop; 59/59 suite tests passing.
+
 ### 2026-11-01 - Milestone 0.9: Machine Learning & Anomaly Detection
 - **Isolation Forest Implementation**: Implemented `IsolationForestAnomalyDetector` utilizing 8 thermodynamic, electrical, and performance features.
 - **Strict Data Hygiene**: Generated independent training and testing datasets using distinct PRNG seeds, avoiding data leakage.

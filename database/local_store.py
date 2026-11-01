@@ -195,6 +195,12 @@ class LocalDatabaseStore:
             conn.commit()
 
     def insert_twin_state(self, data: Dict[str, Any]):
+        timestamp = (
+            data.get("timestamp")
+            or data.get("last_update")
+            or data.get("last_physical_timestamp")
+            or ""
+        )
         with self._get_connection() as conn:
             cur = conn.cursor()
             cur.execute(
@@ -205,7 +211,7 @@ class LocalDatabaseStore:
                 """,
                 (
                     data.get("farm_id", "FLOATTWIN_001"),
-                    data.get("timestamp"),
+                    timestamp,
                     data.get("twin_status"),
                     data.get("generation_kw"),
                     data.get("irradiance_w_m2"),
