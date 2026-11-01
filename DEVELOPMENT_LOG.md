@@ -2,6 +2,15 @@
 
 ## Chronological Project Execution Record
 
+### 2026-11-01 - Milestone 0.2: Solar Simulation Engine
+- **Mathematical Modeling**: Implemented IEC standard PV DC power equations:
+  $$P_{DC} = P_{STC} \times \left(\frac{G}{1000}\right) \times [1 + \gamma \times (T_{cell} - 25)]$$
+  with NOCT approximation and empirical floating solar cooling offset ($\Delta T_{water}$).
+- **Inverter Modeling**: Implemented capacity clipping at 100 kW, minimum cut-in threshold (0.5 kW), and load-ratio efficiency curves.
+- **Energy Integration**: Implemented trapezoidal/step numerical integration for cumulative AC generation ($E = \int P \cdot dt$) and performance ratio tracking.
+- **Scenario Suite**: Implemented 10 reproducible benchmark scenarios matching Section 14 specifications.
+- **Testing**: Executed unit test suite (`test_solar_simulation.py`); 13/13 tests passed.
+
 ### 2026-11-01 - Milestone 0.1: Project Foundation & Environment Setup
 - **Architectural Decision**: Adopted modular, loosely coupled architecture separating physical PV simulation, MQTT broker routing, Node-RED orchestration, stateful Digital Twin core, InfluxDB persistence, and Grafana visualization.
 - **Environment Inspection**:

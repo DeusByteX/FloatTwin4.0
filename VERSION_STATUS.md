@@ -4,9 +4,9 @@
 
 | Version | Milestone Title | Status | Passing Tests | Failed Tests | Next Steps |
 |---|---|---|---|---|---|
-| **v0.1** | Project Foundation & Architecture | In Progress | 0 | 0 | Initialize config, directory layout, logging, test skeleton |
-| **v0.2** | Solar Simulation Engine | Pending | - | - | Implement PV mathematical model, floating thermal model |
-| **v0.3** | MQTT Broker & Protocol Integration | Pending | - | - | Implement schemas, paho MQTT pub/sub, validation |
+| **v0.1** | Project Foundation & Architecture | Completed | 5 | 0 | Initialize config, directory layout, logging, test skeleton |
+| **v0.2** | Solar Simulation Engine | Completed | 8 | 0 | Complete mathematical PV model, thermal mechanics, energy integration |
+| **v0.3** | MQTT Broker & Protocol Integration | In Progress | 0 | 0 | Implement schemas, paho MQTT pub/sub, validation |
 | **v0.4** | Node-RED Telemetry Orchestration | Pending | - | - | Create Node-RED flow JSON & pipeline validation |
 | **v0.5** | Digital Twin Engine & State Machine | Pending | - | - | Implement synchronized Twin state model, freshness, REST API |
 | **v0.6** | InfluxDB Time-Series Engine | Pending | - | - | InfluxDB client, measurements, queries, retention |
@@ -17,6 +17,27 @@
 | **v1.1** | Research & Experimental Validation | Pending | - | - | 10 experimental scenarios, data exports, graphs |
 | **v1.2** | IEEE Research Manuscript | Pending | - | - | LaTeX paper draft, methodology, verified BibTeX |
 | **v1.3** | Final Verification & Delivery | Pending | - | - | Final regression test, user manual, demo runner |
+
+---
+
+### Version 0.2 Summary
+- **Features Implemented**:
+  - Environmental diurnal synthesis (`simulation/environment.py`) generating G, T_ambient, T_water, humidity, and wind speed.
+  - Transparent physical PV mathematical derating model (`simulation/solar_model.py`) with NOCT cell temperature and water-cooling heat sink offset.
+  - Inverter conversion model (`simulation/inverter.py`) with load-efficiency characteristics and power clipping at 100 kW.
+  - Ten reproducible benchmark experimental scenarios (`simulation/scenarios.py`).
+  - Master simulator engine (`simulation/simulator.py`) with numerical energy integration (kWh), reference yield calculation, and PR tracking.
+  - Automated CSV export of simulation time-series telemetry.
+- **Files Created**:
+  - `simulation/__init__.py`
+  - `simulation/environment.py`
+  - `simulation/solar_model.py`
+  - `simulation/inverter.py`
+  - `simulation/scenarios.py`
+  - `simulation/simulator.py`
+  - `tests/unit/test_solar_simulation.py`
+- **Verification Plan**:
+  - 8 new unit tests in `test_solar_simulation.py` covering zero irradiance, irradiance curves, thermal derating, floating cooling advantage, inverter clipping, kWh integration, reproducibility, and CSV export. All 13/13 suite tests passing.
 
 ---
 
