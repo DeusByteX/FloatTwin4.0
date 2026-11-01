@@ -14,9 +14,31 @@
 | **v0.8** | Intelligent Decision & Maintenance Engine | Completed | 6 | 0 | Explainable rule engine, alerts, recommended actions |
 | **v0.9** | Machine Learning Anomaly Detection | Completed | 6 | 0 | Isolation Forest, evaluation metrics (F1/Precision/Recall) |
 | **v1.0** | Complete Integrated System & Docker | Completed | 3 | 0 | Docker Compose, end-to-end integration, health checks |
-| **v1.1** | Research & Experimental Validation | In Progress | 0 | 0 | 10 experimental scenarios, data exports, graphs |
-| **v1.2** | IEEE Research Manuscript | Pending | - | - | LaTeX paper draft, methodology, verified BibTeX |
+| **v1.1** | Research & Experimental Validation | Completed | 10 | 0 | 10 experimental scenarios, data exports, graphs |
+| **v1.2** | IEEE Research Manuscript | In Progress | 0 | 0 | LaTeX paper draft, methodology, verified BibTeX |
 | **v1.3** | Final Verification & Delivery | Pending | - | - | Final regression test, user manual, demo runner |
+
+---
+
+### Version 1.1 Summary
+- **Features Implemented**:
+  - Automated experimental runner (`experiments/runner.py`) executing all 10 benchmark scenarios (172,800 telemetry points generated).
+  - Exported complete raw CSV telemetry to `experiments/results/` and summary matrix to `experiments/exports/experimental_summary.csv`.
+  - Generated 5 high-resolution (300 DPI) publication-quality IEEE figures in `research/figures/`:
+    - `fig1_floating_vs_ground_thermal.png`
+    - `fig2_diurnal_power_and_irradiance.png`
+    - `fig3_anomaly_degradation_deficit.png`
+    - `fig4_twin_synchronization_latency.png`
+    - `fig5_ml_confusion_matrix.png`
+  - Authored comprehensive comparative scientific discussion (`research/results_analysis.md`).
+- **Files Created**:
+  - `experiments/runner.py`
+  - `experiments/results/exp*.csv` (10 files)
+  - `experiments/exports/experimental_summary.csv`
+  - `research/results_analysis.md`
+  - `research/figures/fig*.png` (5 files)
+- **Verification Plan**:
+  - All 10 experiments ran to completion; numerical energy, PR, and thermal metrics independently verified; figures generated from saved experimental data. Full 59/59 regression suite passing.
 
 ---
 

@@ -2,6 +2,12 @@
 
 ## Chronological Project Execution Record
 
+### 2026-11-01 - Milestone 1.1: Research & Experimental Validation
+- **Benchmark Suite**: Executed all 10 experimental scenarios (172,800 telemetry records generated and exported).
+- **Comparative Findings**: Floating PV demonstrated a $+2.25\%$ daily energy gain ($+14.36\ kWh$) over ground reference due to a $5.26^\circ C$ cell temperature cooling offset.
+- **Scientific Figures**: Rendered 5 publication figures at 300 DPI (`fig1` through `fig5`).
+- **Statistical Analysis**: Documented quantitative energy balances, PR, and fault isolation in `research/results_analysis.md`.
+
 ### 2026-11-01 - Milestone 1.0: Complete Integrated System & Docker Orchestration
 - **End-to-End Orchestrator**: Developed `main.py` driving physical simulation, state machine updates, explainable rules, dual persistence, and background FastAPI diagnostics.
 - **Docker Compose**: Containerized Mosquitto, InfluxDB v2, Node-RED, and Grafana with healthchecks, mapped volumes, and provisioning.

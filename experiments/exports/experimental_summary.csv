@@ -1,0 +1,11 @@
+scenario_id,run_id,total_energy_kwh,ref_yield_kwh,performance_ratio,peak_ac_kw,max_cell_temp_c,avg_cooling_offset_c,inverter_clipping_hours
+exp01_normal_sunny,EXP_EXP01_NORMAL_SUNNY,653.28,763.78,0.8553,85.1,63.8,2.45,0.0
+exp02_cloudy_variable,EXP_EXP02_CLOUDY_VARIABLE,416.21,471.61,0.8825,78.81,60.8,2.33,0.0
+exp03_high_ambient_temp,EXP_EXP03_HIGH_AMBIENT_TEMP,619.84,763.78,0.8115,80.57,75.8,2.45,0.0
+exp04_elevated_water_temp,EXP_EXP04_ELEVATED_WATER_TEMP,644.98,763.78,0.8445,83.96,66.8,1.06,0.0
+exp05_floating_vs_ground,EXP_EXP05_FLOATING_VS_GROUND,638.92,763.78,0.8365,83.13,69.06,0.0,0.0
+exp06_panel_degradation,EXP_EXP06_PANEL_DEGRADATION,489.86,763.78,0.6414,63.83,63.8,2.45,0.0
+exp07_inverter_efficiency_loss,EXP_EXP07_INVERTER_EFFICIENCY_LOSS,555.29,763.78,0.727,72.34,63.8,2.45,0.0
+exp08_communication_interruption,EXP_EXP08_COMMUNICATION_INTERRUPTION,653.28,763.78,0.8553,85.1,63.8,2.45,0.0
+exp09_communication_recovery,EXP_EXP09_COMMUNICATION_RECOVERY,653.28,763.78,0.8553,85.1,63.8,2.45,0.0
+exp10_combined_abnormalities,EXP_EXP10_COMBINED_ABNORMALITIES,355.33,568.99,0.6245,47.23,64.12,2.4,0.0
