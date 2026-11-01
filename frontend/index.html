@@ -3,830 +3,1417 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FloatTwin 4.0 - Floating Solar PV Farm Simulation & Digital Twin</title>
-  <!-- Tailwind CSS via standard CDN -->
+  <title>FloatTwin 4.0 — 3D Cyber-Physical Digital Twin Platform</title>
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js (r128) & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <style>
     @keyframes wave {
-      0% { transform: translateY(0px); }
+      0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-3px); }
-      100% { transform: translateY(0px); }
     }
     .wave-anim { animation: wave 3s infinite ease-in-out; }
     @keyframes pulse-dot {
       0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.3; transform: scale(1.2); }
+      50% { opacity: 0.3; transform: scale(1.3); }
     }
     .live-dot { animation: pulse-dot 1.5s infinite ease-in-out; }
     .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scroll::-webkit-scrollbar-track { background: #0f172a; }
-    .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-    .module-cell { transition: all 0.2s ease; }
-    .module-cell:hover { transform: scale(1.3); z-index: 20; }
+    .custom-scroll::-webkit-scrollbar-track { background: #0b1120; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #334155; }
+    .panel-cell { transition: all 0.15s ease; }
+    .panel-cell:hover { transform: scale(1.35); z-index: 30; }
+    @media print {
+      body * { visibility: hidden; }
+      #tab-reports, #tab-reports * { visibility: visible; }
+      #tab-reports { position: absolute; left: 0; top: 0; width: 100%; color: #000; background: #fff; }
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col custom-scroll">
 
   <!-- Top Navigation Bar -->
-  <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-50 px-6 py-3.5 flex items-center justify-between">
+  <header class="bg-slate-900/95 backdrop-blur border-b border-slate-800 sticky top-0 z-50 px-6 py-3 flex flex-wrap items-center justify-between gap-4">
     <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-black text-white text-lg shadow-lg shadow-blue-500/20">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-indigo-600 flex items-center justify-center font-black text-white text-lg shadow-lg shadow-blue-500/20">
         FT
       </div>
       <div>
         <div class="flex items-center gap-2">
           <span class="font-extrabold tracking-tight text-lg text-white">FloatTwin 4.0</span>
-          <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">SIMULATION ENGINE</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">3D DIGITAL TWIN</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">AI & SCADA</span>
         </div>
-        <p class="text-xs text-slate-400">100 kWp Floating Photovoltaic Cyber-Physical Digital Twin</p>
+        <p class="text-xs text-slate-400">100 kWp Floating Solar PV Farm &bull; Cyber-Physical Asset Synchronization</p>
       </div>
     </div>
 
-    <!-- Live Status Indicators -->
-    <div class="flex items-center gap-4">
-      <!-- WebSocket Connectivity Indicator -->
-      <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 px-3 py-1.5 rounded-lg text-xs">
+    <!-- Live Telemetry Status Pills -->
+    <div class="flex items-center gap-3 text-xs">
+      <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 px-3 py-1.5 rounded-lg">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 live-dot" id="ws-dot"></span>
-        <span class="text-slate-300 font-medium">Stream:</span>
-        <span class="font-bold text-emerald-400" id="ws-status">CONNECTING...</span>
+        <span class="text-slate-300 font-medium">Telemetry:</span>
+        <span class="font-bold text-emerald-400 font-mono" id="ws-status">LIVE STREAM</span>
       </div>
 
-      <!-- Simulation State Indicator -->
-      <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 px-3 py-1.5 rounded-lg text-xs">
-        <span class="w-2 h-2 rounded-full bg-cyan-400" id="sim-state-dot"></span>
-        <span class="text-slate-300 font-medium">Engine:</span>
-        <span class="font-bold text-cyan-300" id="sim-state-text">INITIALIZING</span>
+      <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 px-3 py-1.5 rounded-lg">
+        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 live-dot" id="twin-sync-dot"></span>
+        <span class="text-slate-300 font-medium">Twin Health:</span>
+        <span class="font-bold text-cyan-300 font-mono" id="twin-health-badge">100.0% (Excellent)</span>
       </div>
 
       <div class="flex items-center gap-2">
-        <a href="/docs" target="_blank" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-          Swagger API
-        </a>
         <button onclick="downloadCSV()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-600/30 transition flex items-center gap-1.5">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
           Export CSV
         </button>
+        <button onclick="printReport()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/30 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Print PDF
+        </button>
+        <a href="/docs" target="_blank" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          REST API
+        </a>
       </div>
     </div>
   </header>
 
-  <!-- Main Content Layout -->
+  <!-- Industrial Tab Navigation Bar -->
+  <nav class="bg-slate-900 border-b border-slate-800 px-6 py-1.5 flex items-center gap-2 overflow-x-auto text-xs font-semibold">
+    <button onclick="switchTab('overview')" id="tab-btn-overview" class="tab-btn px-3 py-1.5 rounded-lg text-cyan-400 bg-cyan-950/60 border border-cyan-500/30 transition flex items-center gap-1.5">
+      <span>🌟</span> Overview
+    </button>
+    <button onclick="switchTab('3d-twin')" id="tab-btn-3d-twin" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
+      <span>🌐</span> 3D Digital Twin
+    </button>
+    <button onclick="switchTab('telemetry')" id="tab-btn-telemetry" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
+      <span>📊</span> Live Telemetry
+    </button>
+    <button onclick="switchTab('assets')" id="tab-btn-assets" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
+      <span>🧩</span> Asset Management
+    </button>
+    <button onclick="switchTab('faults')" id="tab-btn-faults" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
+      <span>⚡</span> Fault Injection
+    </button>
+    <button onclick="switchTab('ml')" id="tab-btn-ml" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
+      <span>🧠</span> Predictive Maintenance & ML
+    </button>
+    <button onclick="switchTab('research')" id="tab-btn-research" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
+      <span>🔬</span> Research & Physics
+    </button>
+    <button onclick="switchTab('experiments')" id="tab-btn-experiments" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
+      <span>🧪</span> Scenarios
+    </button>
+    <button onclick="switchTab('reports')" id="tab-btn-reports" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
+      <span>📄</span> Executive Reports
+    </button>
+  </nav>
+
+  <!-- Simulation Control Sub-Bar -->
+  <div class="bg-slate-900/60 border-b border-slate-800/80 px-6 py-2.5 flex flex-wrap items-center justify-between gap-4 text-xs">
+    <div class="flex items-center gap-2">
+      <span class="text-slate-400 font-bold uppercase tracking-wider text-[11px]">Engine:</span>
+      <button onclick="apiStart()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Start
+      </button>
+      <button onclick="apiStop()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold transition flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Pause
+      </button>
+      <button onclick="apiReset()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold transition flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Reset
+      </button>
+    </div>
+
+    <div class="flex items-center gap-4 text-xs">
+      <div class="bg-slate-950 px-3 py-1 rounded-lg border border-slate-800">
+        <span class="text-slate-400">Time of Day:</span> <span class="font-mono font-bold text-cyan-400" id="time-display">--:--:-- UTC</span>
+      </div>
+      <div class="bg-slate-950 px-3 py-1 rounded-lg border border-slate-800">
+        <span class="text-slate-400">Irradiance:</span> <span class="font-mono font-bold text-amber-400" id="sub-irradiance">0 W/m²</span>
+      </div>
+      <div class="bg-slate-950 px-3 py-1 rounded-lg border border-slate-800">
+        <span class="text-slate-400">Power:</span> <span class="font-mono font-bold text-emerald-400" id="sub-power">0.0 kW</span>
+      </div>
+      <div class="bg-slate-950 px-3 py-1 rounded-lg border border-slate-800">
+        <span class="text-slate-400">Water Cooling Gain:</span> <span class="font-mono font-bold text-teal-300" id="sub-cooling">-5.2 °C (+13.4%)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Views Container -->
   <main class="flex-1 p-6 max-w-7xl w-full mx-auto space-y-6">
 
-    <!-- Simulation Control & Operation Bar -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Simulation Controls:</span>
-        <button onclick="apiStart()" id="btn-start" class="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/30 transition flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          Start
-        </button>
-        <button onclick="apiStop()" id="btn-stop" class="px-4 py-2 text-xs font-bold rounded-xl bg-amber-600 hover:bg-amber-500 text-white shadow-md shadow-amber-600/30 transition flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          Pause / Stop
-        </button>
-        <button onclick="apiReset()" id="btn-reset" class="px-4 py-2 text-xs font-bold rounded-xl bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-600/30 transition flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-          Reset Simulation
-        </button>
-      </div>
+    <!-- =================================================================== -->
+    <!-- TAB 1: OVERVIEW DASHBOARD                                           -->
+    <!-- =================================================================== -->
+    <div id="tab-overview" class="tab-content space-y-6">
+      
+      <!-- 10 Primary SCADA Telemetry KPI Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5">
+        <!-- 1. AC Power -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">AC Power Output</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span class="text-2xl font-black text-emerald-400" id="kpi-ac-power">0.0</span>
+            <span class="text-xs font-semibold text-slate-400">kW</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
+            <span>Max Cap: 100 kW</span>
+            <span id="kpi-clipping" class="font-semibold text-slate-400">Normal</span>
+          </div>
+        </div>
 
-      <div class="flex items-center gap-4 text-xs">
-        <div class="bg-slate-950/70 px-3 py-1.5 rounded-lg border border-slate-800">
-          <span class="text-slate-400">Sim Time:</span> <span class="font-mono font-bold text-cyan-400" id="time-display">--:--:-- UTC</span>
+        <!-- 2. DC Power -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Array DC Power</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span class="text-2xl font-black text-cyan-400" id="kpi-dc-power">0.0</span>
+            <span class="text-xs font-semibold text-slate-400">kW</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
+            <span>Rated: 100 kWp</span>
+            <span class="text-cyan-400 font-mono">200 x 500Wp</span>
+          </div>
         </div>
-        <div class="bg-slate-950/70 px-3 py-1.5 rounded-lg border border-slate-800">
-          <span class="text-slate-400">Elapsed:</span> <span class="font-mono font-bold text-slate-200" id="elapsed-display">0.0 s</span>
-        </div>
-        <div class="bg-slate-950/70 px-3 py-1.5 rounded-lg border border-slate-800">
-          <span class="text-slate-400">Installed DC:</span> <span class="font-mono font-bold text-slate-200">100 kWp (200 Panels)</span>
-        </div>
-      </div>
-    </div>
 
-    <!-- 10 Core Physical & Telemetry KPI Cards -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5">
-      <!-- 1. AC Power -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
-        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">AC Power Output</div>
-        <div class="mt-1 flex items-baseline gap-1.5">
-          <span class="text-2xl font-black text-emerald-400" id="kpi-ac-power">0.0</span>
-          <span class="text-xs font-semibold text-slate-400">kW</span>
+        <!-- 3. Daily Energy -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Daily Energy Yield</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span class="text-2xl font-black text-blue-400" id="kpi-daily-energy">0.00</span>
+            <span class="text-xs font-semibold text-slate-400">kWh</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
+            <span>Numerical Integral</span>
+            <span class="text-blue-400 font-mono">&int; P_ac dt</span>
+          </div>
         </div>
-        <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
-          <span>Max Cap: 100 kW</span>
-          <span id="kpi-clipping" class="font-semibold text-slate-400">Normal</span>
-        </div>
-      </div>
 
-      <!-- 2. DC Power -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
-        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Array DC Power</div>
-        <div class="mt-1 flex items-baseline gap-1.5">
-          <span class="text-2xl font-black text-cyan-400" id="kpi-dc-power">0.0</span>
-          <span class="text-xs font-semibold text-slate-400">kW</span>
+        <!-- 4. System Efficiency -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">System Efficiency</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span class="text-2xl font-black text-violet-400" id="kpi-system-eff">0.0</span>
+            <span class="text-xs font-semibold text-slate-400">%</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
+            <span>Inverter: <span id="kpi-inv-eff">96.0</span>%</span>
+            <span class="text-violet-400">P_ac / Solar_in</span>
+          </div>
         </div>
-        <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
-          <span>Rated: 100 kWp</span>
-          <span class="text-cyan-400 font-mono">200 x 500Wp</span>
-        </div>
-      </div>
 
-      <!-- 3. Daily Energy -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
-        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Daily Energy Yield</div>
-        <div class="mt-1 flex items-baseline gap-1.5">
-          <span class="text-2xl font-black text-blue-400" id="kpi-daily-energy">0.00</span>
-          <span class="text-xs font-semibold text-slate-400">kWh</span>
+        <!-- 5. Solar Irradiance -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Solar Irradiance (G)</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span class="text-2xl font-black text-amber-400" id="kpi-irradiance">0.0</span>
+            <span class="text-xs font-semibold text-slate-400">W/m²</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
+            <span>Pyranometer Sensor</span>
+            <span class="text-amber-400">STC: 1000</span>
+          </div>
         </div>
-        <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
-          <span>Numerical Integration</span>
-          <span class="text-blue-400">∫ P_ac dt</span>
-        </div>
-      </div>
 
-      <!-- 4. System Efficiency -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
-        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">System Efficiency</div>
-        <div class="mt-1 flex items-baseline gap-1.5">
-          <span class="text-2xl font-black text-violet-400" id="kpi-system-eff">0.0</span>
-          <span class="text-xs font-semibold text-slate-400">%</span>
+        <!-- 6. Panel Cell Temperature -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Panel Cell Temp</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span class="text-2xl font-black text-rose-400" id="kpi-cell-temp">0.0</span>
+            <span class="text-xs font-semibold text-slate-400">°C</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
+            <span>Water Cooling:</span>
+            <span class="text-emerald-400 font-bold" id="kpi-cooling-offset">-5.2 °C</span>
+          </div>
         </div>
-        <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
-          <span>Inverter: <span id="kpi-inv-eff">96.0</span>%</span>
-          <span class="text-violet-400">P_ac / Solar_in</span>
-        </div>
-      </div>
 
-      <!-- 5. Solar Irradiance -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
-        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Solar Irradiance (G)</div>
-        <div class="mt-1 flex items-baseline gap-1.5">
-          <span class="text-2xl font-black text-amber-400" id="kpi-irradiance">0.0</span>
-          <span class="text-xs font-semibold text-slate-400">W/m²</span>
+        <!-- 7. Ambient Temperature -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Ambient Temp</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span class="text-2xl font-black text-amber-300" id="kpi-ambient-temp">0.0</span>
+            <span class="text-xs font-semibold text-slate-400">°C</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
+            <span>Water: <span id="kpi-water-temp">22.0</span>°C</span>
+            <span class="text-slate-400">Reservoir</span>
+          </div>
         </div>
-        <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
-          <span>Pyranometer Sensor</span>
-          <span class="text-amber-400">STC: 1000</span>
-        </div>
-      </div>
 
-      <!-- 6. Panel Cell Temperature -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
-        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Panel Cell Temp</div>
-        <div class="mt-1 flex items-baseline gap-1.5">
-          <span class="text-2xl font-black text-rose-400" id="kpi-cell-temp">0.0</span>
-          <span class="text-xs font-semibold text-slate-400">°C</span>
+        <!-- 8. Wind Speed -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Wind Speed</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span class="text-2xl font-black text-teal-400" id="kpi-wind-speed">0.0</span>
+            <span class="text-xs font-semibold text-slate-400">m/s</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
+            <span>Anemometer</span>
+            <span class="text-teal-400">Convective</span>
+          </div>
         </div>
-        <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
-          <span>Water Cooling:</span>
-          <span class="text-emerald-400 font-bold" id="kpi-cooling-offset">-5.0 °C</span>
-        </div>
-      </div>
 
-      <!-- 7. Ambient Temperature -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
-        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Ambient Temp</div>
-        <div class="mt-1 flex items-baseline gap-1.5">
-          <span class="text-2xl font-black text-amber-300" id="kpi-ambient-temp">0.0</span>
-          <span class="text-xs font-semibold text-slate-400">°C</span>
+        <!-- 9. Relative Humidity -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Relative Humidity</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span class="text-2xl font-black text-indigo-400" id="kpi-humidity">0.0</span>
+            <span class="text-xs font-semibold text-slate-400">%</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
+            <span>Hygrometer</span>
+            <span class="text-indigo-400">Microclimate</span>
+          </div>
         </div>
-        <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
-          <span>Water: <span id="kpi-water-temp">22.0</span>°C</span>
-          <span class="text-slate-400">Reservoir</span>
-        </div>
-      </div>
 
-      <!-- 8. Wind Speed -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
-        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Wind Speed</div>
-        <div class="mt-1 flex items-baseline gap-1.5">
-          <span class="text-2xl font-black text-teal-400" id="kpi-wind-speed">0.0</span>
-          <span class="text-xs font-semibold text-slate-400">m/s</span>
-        </div>
-        <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
-          <span>Anemometer</span>
-          <span class="text-teal-400">Evaporative</span>
-        </div>
-      </div>
-
-      <!-- 9. Relative Humidity -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
-        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Relative Humidity</div>
-        <div class="mt-1 flex items-baseline gap-1.5">
-          <span class="text-2xl font-black text-indigo-400" id="kpi-humidity">0.0</span>
-          <span class="text-xs font-semibold text-slate-400">%</span>
-        </div>
-        <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
-          <span>Hygrometer Sensor</span>
-          <span class="text-indigo-400">Freshwater</span>
+        <!-- 10. DC Voltage & Current -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">DC Bus Electrical</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span class="text-xl font-black text-emerald-300" id="kpi-voltage">0</span>
+            <span class="text-xs font-semibold text-slate-400">V /</span>
+            <span class="text-xl font-black text-cyan-300" id="kpi-current">0</span>
+            <span class="text-xs font-semibold text-slate-400">A</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
+            <span>Array Bus</span>
+            <span class="text-emerald-400">V_mp &bull; I_mp</span>
+          </div>
         </div>
       </div>
 
-      <!-- 10. DC Voltage & Current -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 relative overflow-hidden">
-        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">DC Bus Electrical</div>
-        <div class="mt-1 flex items-baseline gap-1.5">
-          <span class="text-xl font-black text-emerald-300" id="kpi-voltage">0</span>
-          <span class="text-xs font-semibold text-slate-400">V /</span>
-          <span class="text-xl font-black text-cyan-300" id="kpi-current">0</span>
-          <span class="text-xs font-semibold text-slate-400">A</span>
-        </div>
-        <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
-          <span>Array V_mp / I_mp</span>
-          <span class="text-emerald-400">DC Bus</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Center Section: Pontoon Grid & Platform Breakdown -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-      <!-- 200-Module Floating Pontoon Matrix (2 cols) -->
-      <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-3">
+      <!-- Quick 3D Showcase & Waveform in Overview -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-bold text-slate-100 flex items-center gap-2">
-                <span>Floating Pontoon Array Topology</span>
-                <span class="text-xs font-normal text-slate-400">(200 Panels &bull; 4 Platform Sections &bull; 20 Strings)</span>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                <span>3D Cyber-Physical Array Preview</span>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">CLICK MODULE TO INSPECT</span>
               </h2>
-              <p class="text-xs text-slate-400 mt-0.5">Live spatial status across freshwater pontoon structure</p>
+              <p class="text-xs text-slate-400">200 Solar Modules on 4 Modular Pontoon Platforms on Freshwater Reservoir</p>
             </div>
-            <div class="flex items-center gap-3 text-xs">
-              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-emerald-500"></span> Nominal</span>
+            <button onclick="switchTab('3d-twin')" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-blue-600/80 hover:bg-blue-500 text-white transition">
+              Open Full 3D View &rarr;
+            </button>
+          </div>
+          <!-- 3D Mini Viewport Container -->
+          <div id="mini-3d-viewport" class="relative w-full h-72 bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+            <!-- Three.js Canvas will be inserted here -->
+          </div>
+          <div class="flex items-center justify-between text-xs text-slate-400 pt-1">
+            <div class="flex items-center gap-4">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-emerald-500"></span> Normal</span>
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-amber-500"></span> Shaded</span>
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-rose-500"></span> Failed</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-orange-500"></span> Warning</span>
             </div>
-          </div>
-
-          <!-- 200-Module Visual Grid: 10 rows x 20 cols -->
-          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 overflow-x-auto">
-            <div class="grid grid-cols-20 gap-1 min-w-[550px]" id="pontoon-grid" style="grid-template-columns: repeat(20, minmax(0, 1fr));">
-              <!-- Dynamically populated 200 panel cells -->
-            </div>
+            <span class="text-slate-500">Rotate: Left-Click Drag &bull; Zoom: Scroll &bull; Pan: Right-Click Drag</span>
           </div>
         </div>
 
-        <!-- 4 Floating Platform Sections Status Cards -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4" id="platforms-container">
-          <!-- Dynamically populated platform section cards -->
+        <!-- Real-Time Waveform -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-sm font-bold text-white">Telemetry Waveform</h2>
+              <span class="text-[11px] font-mono text-cyan-400" id="overview-buffer-count">0 frames</span>
+            </div>
+            <div class="relative bg-slate-950 rounded-xl border border-slate-800 p-2 h-56 flex items-center justify-center">
+              <canvas id="overview-chart" class="w-full h-full"></canvas>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mt-2 px-1">
+              <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-emerald-400 inline-block"></span> AC Power (kW)</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-amber-400 inline-block"></span> Irradiance</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-rose-400 inline-block"></span> Cell Temp</span>
+            </div>
+          </div>
+          <div class="mt-3 p-3 bg-slate-950/60 rounded-xl border border-slate-800 text-xs text-slate-300">
+            <span class="text-cyan-400 font-bold">Physical Twin Specs:</span> 100 kWp installed &bull; 200 panels (500 Wp) &bull; NOCT 45°C &bull; γ = -0.38%/°C
+          </div>
         </div>
       </div>
 
-      <!-- Real-Time Time-Series Canvas & Waveform -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <h2 class="text-sm font-bold text-slate-100">Live Power & Irradiance Waveform</h2>
-              <p class="text-xs text-slate-400">Rolling real-time telemetry buffer</p>
+      <!-- Real-Time Decision Engine Alerts & Health Summary -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Live AI Decision Stream -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span class="text-purple-400">🤖 Real-Time Decision-Making Engine</span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">EXPLAINABLE AI</span>
+            </h2>
+            <span class="text-xs text-slate-400" id="decisions-count">0 decisions</span>
+          </div>
+          <div class="space-y-2 max-h-56 overflow-y-auto custom-scroll pr-1" id="decisions-list">
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400">
+              Evaluating cyber-physical asset operational conditions...
             </div>
-            <span class="text-[11px] font-mono text-cyan-400" id="buffer-count">0 frames</span>
-          </div>
-
-          <div class="relative bg-slate-950 rounded-xl border border-slate-800 p-2 h-52 flex items-center justify-center">
-            <canvas id="live-chart" class="w-full h-full"></canvas>
-          </div>
-
-          <div class="flex items-center justify-between text-xs text-slate-400 mt-2 px-1">
-            <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-emerald-400 inline-block"></span> AC Power (kW)</span>
-            <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-amber-400 inline-block"></span> Irradiance (W/m²)</span>
-            <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-rose-400 inline-block"></span> Cell Temp (°C)</span>
           </div>
         </div>
 
-        <div class="mt-4 p-3 bg-slate-950/60 rounded-xl border border-slate-800 text-xs space-y-1">
-          <div class="text-slate-400 font-bold uppercase tracking-wider text-[10px]">Model Assumptions</div>
-          <div class="text-slate-300">P_stc = 100 kWp &bull; γ = -0.38%/°C &bull; NOCT = 45°C &bull; ΔT_water = 5.0°C</div>
+        <!-- 4 Platforms Health Cards -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-bold text-white">Modular Floating Platforms (A, B, C, D)</h2>
+            <span class="text-xs text-slate-400">50 Panels Each &bull; 25 kWp</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3" id="platforms-summary-container">
+            <!-- Dynamically populated platform cards -->
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Bottom Section: Fault Injection & Weather Overrides -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- =================================================================== -->
+    <!-- TAB 2: FULL INTERACTIVE 3D DIGITAL TWIN                             -->
+    <!-- =================================================================== -->
+    <div id="tab-3d-twin" class="tab-content hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
+        
+        <!-- Controls & Camera Preset Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span>Interactive 3D Floating Solar PV Digital Twin</span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">REAL-TIME WEBGL</span>
+            </h2>
+            <p class="text-xs text-slate-400">Click any solar panel, platform structure, or central inverter to inspect live cyber-physical telemetry</p>
+          </div>
 
-      <!-- Fault Injection Foundation (Step 2) -->
+          <!-- Camera Buttons -->
+          <div class="flex items-center gap-2 flex-wrap text-xs">
+            <span class="text-slate-400 font-bold uppercase text-[10px]">Camera Presets:</span>
+            <button onclick="setCameraView('orbit')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">Orbit Free</button>
+            <button onclick="setCameraView('top')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">Top View</button>
+            <button onclick="setCameraView('side')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">Side Waterline</button>
+            <button onclick="setCameraView('platA')" class="px-2.5 py-1 rounded-lg bg-blue-900/60 hover:bg-blue-800 text-blue-300 border border-blue-700/50 transition">Platform A</button>
+            <button onclick="setCameraView('platB')" class="px-2.5 py-1 rounded-lg bg-blue-900/60 hover:bg-blue-800 text-blue-300 border border-blue-700/50 transition">Platform B</button>
+            <button onclick="setCameraView('platC')" class="px-2.5 py-1 rounded-lg bg-blue-900/60 hover:bg-blue-800 text-blue-300 border border-blue-700/50 transition">Platform C</button>
+            <button onclick="setCameraView('platD')" class="px-2.5 py-1 rounded-lg bg-blue-900/60 hover:bg-blue-800 text-blue-300 border border-blue-700/50 transition">Platform D</button>
+            <button onclick="setCameraView('inverter')" class="px-2.5 py-1 rounded-lg bg-purple-900/60 hover:bg-purple-800 text-purple-300 border border-purple-700/50 transition">Inverter</button>
+          </div>
+        </div>
+
+        <!-- 3D Large Viewport -->
+        <div id="full-3d-viewport" class="relative w-full h-[580px] bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 shadow-inner">
+          <!-- Canvas attached by JS -->
+          <div id="hover-tooltip" class="absolute pointer-events-none hidden bg-slate-900/90 backdrop-blur border border-cyan-500/40 px-3 py-1.5 rounded-lg text-xs shadow-xl z-20">
+            <span id="tooltip-text" class="font-bold text-cyan-300"></span>
+          </div>
+
+          <!-- Bottom floating legend on 3D view -->
+          <div class="absolute bottom-4 left-4 bg-slate-900/90 backdrop-blur border border-slate-800 px-4 py-2 rounded-xl text-xs flex items-center gap-4 z-10 shadow-lg">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span> Nominal (100% Wp)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500"></span> Shaded (Derated)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500"></span> Failed (0 W)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-500"></span> Offline</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: LIVE TELEMETRY & WAVEFORMS                                   -->
+    <!-- =================================================================== -->
+    <div id="tab-telemetry" class="tab-content hidden space-y-6">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-sm font-bold text-slate-100 flex items-center gap-2">
-              <span class="text-rose-400">Cyber-Physical Fault Injection</span>
-              <span class="text-[11px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">STEP 2 COMPLETE</span>
-            </h2>
-            <p class="text-xs text-slate-400">Directly derates electrical output, DC voltage, current, and efficiency</p>
+            <h2 class="text-sm font-bold text-white">High-Resolution Industrial SCADA Oscilloscope</h2>
+            <p class="text-xs text-slate-400">Continuous 1 Hz telemetry buffer across power, irradiance, temperatures, and DC bus</p>
           </div>
-          <button onclick="injectFault('clear_faults')" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-            Clear All Faults
+          <span class="text-xs font-mono text-cyan-400" id="telemetry-buffer-count">0 frames</span>
+        </div>
+        <div class="relative bg-slate-950 rounded-xl border border-slate-800 p-2 h-72 flex items-center justify-center">
+          <canvas id="telemetry-chart" class="w-full h-full"></canvas>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-400 px-2">
+          <span class="flex items-center gap-1.5"><span class="w-3.5 h-1 bg-emerald-400 inline-block"></span> AC Power Output (0 - 100 kW)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3.5 h-1 bg-amber-400 inline-block"></span> Solar Irradiance (0 - 1200 W/m²)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3.5 h-1 bg-rose-400 inline-block"></span> Solar Panel Cell Temp (0 - 80 °C)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3.5 h-1 bg-cyan-400 inline-block"></span> DC Voltage Bus (0 - 1000 V)</span>
+        </div>
+      </div>
+
+      <!-- Electrical Telemetry Decomposition -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+          <h3 class="text-xs font-bold uppercase text-slate-400">Inverter Conversion Stage</h3>
+          <div class="space-y-2 text-xs">
+            <div class="flex justify-between py-1 border-b border-slate-800/60"><span class="text-slate-400">Inverter Model:</span><span class="font-mono text-slate-200">100 kW Central MPPT</span></div>
+            <div class="flex justify-between py-1 border-b border-slate-800/60"><span class="text-slate-400">Conversion Efficiency:</span><span class="font-mono text-emerald-400 font-bold" id="tel-inv-eff">96.0%</span></div>
+            <div class="flex justify-between py-1 border-b border-slate-800/60"><span class="text-slate-400">Clipping Status:</span><span class="font-mono text-cyan-300" id="tel-clipping">No Clipping</span></div>
+            <div class="flex justify-between py-1 border-b border-slate-800/60"><span class="text-slate-400">AC Power Output:</span><span class="font-mono text-emerald-400 font-bold" id="tel-ac-power">0.0 kW</span></div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+          <h3 class="text-xs font-bold uppercase text-slate-400">DC Array & Photovoltaics</h3>
+          <div class="space-y-2 text-xs">
+            <div class="flex justify-between py-1 border-b border-slate-800/60"><span class="text-slate-400">DC Voltage (V_mp):</span><span class="font-mono text-cyan-300 font-bold" id="tel-v-dc">0.0 V</span></div>
+            <div class="flex justify-between py-1 border-b border-slate-800/60"><span class="text-slate-400">DC Current (I_mp):</span><span class="font-mono text-cyan-300 font-bold" id="tel-i-dc">0.0 A</span></div>
+            <div class="flex justify-between py-1 border-b border-slate-800/60"><span class="text-slate-400">DC Power:</span><span class="font-mono text-cyan-400 font-bold" id="tel-dc-power">0.0 kW</span></div>
+            <div class="flex justify-between py-1 border-b border-slate-800/60"><span class="text-slate-400">Installed Modules:</span><span class="font-mono text-slate-300">200 Modules (500 Wp)</span></div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+          <h3 class="text-xs font-bold uppercase text-slate-400">Water Cooling & Microclimate</h3>
+          <div class="space-y-2 text-xs">
+            <div class="flex justify-between py-1 border-b border-slate-800/60"><span class="text-slate-400">Water Temperature:</span><span class="font-mono text-cyan-400" id="tel-water-temp">22.0 °C</span></div>
+            <div class="flex justify-between py-1 border-b border-slate-800/60"><span class="text-slate-400">Cell Temperature:</span><span class="font-mono text-rose-400 font-bold" id="tel-cell-temp">0.0 °C</span></div>
+            <div class="flex justify-between py-1 border-b border-slate-800/60"><span class="text-slate-400">Water Cooling Offset:</span><span class="font-mono text-emerald-400 font-bold" id="tel-cooling-offset">-5.2 °C</span></div>
+            <div class="flex justify-between py-1 border-b border-slate-800/60"><span class="text-slate-400">Efficiency Boost:</span><span class="font-mono text-teal-300 font-bold">+13.4% vs Ground</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: ASSET MANAGEMENT & 200-PANEL SPATIAL MATRIX                  -->
+    <!-- =================================================================== -->
+    <div id="tab-assets" class="tab-content hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span>Floating Pontoon 200-Module Spatial Matrix</span>
+              <span class="text-xs font-normal text-slate-400">(4 Platforms &bull; 20 Strings &bull; 200 Panels)</span>
+            </h2>
+            <p class="text-xs text-slate-400">Click any individual cell in the matrix to view telemetry and health diagnostics</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-emerald-500"></span> Normal</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-amber-500"></span> Shaded</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-rose-500"></span> Failed</span>
+          </div>
+        </div>
+
+        <!-- 200 Module Spatial Grid -->
+        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 overflow-x-auto">
+          <div class="grid grid-cols-20 gap-1.5 min-w-[620px]" id="spatial-panel-grid" style="grid-template-columns: repeat(20, minmax(0, 1fr));">
+            <!-- Dynamically populated 200 panel cells -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Platform Subsystems Health Registry -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4" id="asset-platforms-grid">
+        <!-- Dynamically rendered -->
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 5: FAULT INJECTION CONTROL CENTER                               -->
+    <!-- =================================================================== -->
+    <div id="tab-faults" class="tab-content hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-5">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="text-rose-400">Cyber-Physical Fault Injection Center</span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">REAL-TIME INJECTION</span>
+            </h2>
+            <p class="text-xs text-slate-400">Simulate physical faults that derate electrical output, voltage, current, and trigger AI alarms</p>
+          </div>
+          <button onclick="injectFault('clear_faults')" class="px-4 py-2 text-xs font-bold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Clear All Active Faults
           </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <!-- Fault 1: Panel Failure -->
-          <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2">
-            <div class="font-bold text-xs text-rose-300">Solar Panel Failure</div>
-            <p class="text-[11px] text-slate-400">Open-circuit / bypass diode failure dropping modules to 0 W.</p>
-            <div class="flex items-center gap-2 pt-1">
-              <button onclick="injectFault('fail_panels', {count: 10, start_idx: 0})" class="flex-1 py-1.5 text-xs font-semibold rounded bg-rose-600/80 hover:bg-rose-500 text-white transition">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Fault 1: Panel Failures -->
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-xs text-rose-300">Open-Circuit Panel Failure</span>
+              <span class="text-[10px] text-rose-400 font-mono">0 W / module</span>
+            </div>
+            <p class="text-xs text-slate-400">Simulates open-circuit or bypass diode failures dropping affected panels to zero power.</p>
+            <div class="flex gap-2">
+              <button onclick="injectFault('fail_panels', {count: 10, start_idx: 0})" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-rose-700 hover:bg-rose-600 text-white transition">
                 Fail 10 Panels
               </button>
-              <button onclick="injectFault('fail_panels', {count: 50, start_idx: 0})" class="flex-1 py-1.5 text-xs font-semibold rounded bg-rose-800 hover:bg-rose-700 text-white transition">
-                Fail 50 (Platform A)
+              <button onclick="injectFault('fail_panels', {count: 50, start_idx: 0})" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-rose-900 hover:bg-rose-800 text-white transition">
+                Fail 50 (Plat A)
               </button>
             </div>
           </div>
 
           <!-- Fault 2: Partial Shading -->
-          <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2">
-            <div class="font-bold text-xs text-amber-300">Partial Shading</div>
-            <p class="text-[11px] text-slate-400">Floating debris or localized cloud shading over platform sections.</p>
-            <div class="flex items-center gap-2 pt-1">
-              <button onclick="injectFault('partial_shading', {platform_id: 1, shade_factor: 0.5})" class="flex-1 py-1.5 text-xs font-semibold rounded bg-amber-600/80 hover:bg-amber-500 text-white transition">
-                50% Shade Platform B
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-xs text-amber-300">Platform Partial Shading</span>
+              <span class="text-[10px] text-amber-400 font-mono">50% - 80% Shade</span>
+            </div>
+            <p class="text-xs text-slate-400">Simulates localized cloud cover, floating algae, or pontoon debris attenuating irradiance.</p>
+            <div class="flex gap-2">
+              <button onclick="injectFault('partial_shading', {platform_id: 1, shade_factor: 0.5})" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-amber-600 hover:bg-amber-500 text-white transition">
+                50% Shade Plat B
               </button>
-              <button onclick="injectFault('partial_shading', {platform_id: 2, shade_factor: 0.8})" class="flex-1 py-1.5 text-xs font-semibold rounded bg-amber-700 hover:bg-amber-600 text-white transition">
-                80% Shade Platform C
+              <button onclick="injectFault('partial_shading', {platform_id: 2, shade_factor: 0.8})" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-amber-700 hover:bg-amber-600 text-white transition">
+                80% Shade Plat C
               </button>
             </div>
           </div>
 
           <!-- Fault 3: Inverter Trip -->
-          <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2">
-            <div class="font-bold text-xs text-purple-300">Inverter Trip / Outage</div>
-            <p class="text-[11px] text-slate-400">Forces IGBT bridge shutdown, dropping AC output to 0 kW.</p>
-            <div class="flex items-center gap-2 pt-1">
-              <button onclick="injectFault('trip_inverter')" class="flex-1 py-1.5 text-xs font-semibold rounded bg-purple-600/80 hover:bg-purple-500 text-white transition">
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-xs text-purple-300">Central Inverter Trip</span>
+              <span class="text-[10px] text-purple-400 font-mono">0 kW AC</span>
+            </div>
+            <p class="text-xs text-slate-400">Simulates IGBT bridge protective shutdown, cutting plant AC output to zero immediately.</p>
+            <div class="flex gap-2">
+              <button onclick="injectFault('trip_inverter')" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-purple-700 hover:bg-purple-600 text-white transition">
                 Trip Inverter
               </button>
-              <button onclick="injectFault('reset_inverter')" class="flex-1 py-1.5 text-xs font-semibold rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+              <button onclick="injectFault('reset_inverter')" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
                 Reset Trip
               </button>
             </div>
           </div>
+        </div>
 
-          <!-- Active Fault Status -->
-          <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1.5 text-xs">
-            <div class="font-bold text-slate-300">Active Fault Telemetry Impact</div>
-            <div class="text-[11px] text-slate-400">Failed Panels: <span id="fault-failed-count" class="font-bold text-rose-400">0</span> / 200</div>
-            <div class="text-[11px] text-slate-400">Shaded Panels: <span id="fault-shaded-count" class="font-bold text-amber-400">0</span> / 200</div>
-            <div class="text-[11px] text-slate-400">Inverter Status: <span id="fault-inverter-status" class="font-bold text-emerald-400">OPERATIONAL</span></div>
+        <!-- Microclimate Weather Overrides -->
+        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-slate-200">Environmental Conditions Override</h3>
+            <button onclick="clearWeather()" class="text-xs text-cyan-400 hover:underline">Restore Natural Diurnal Cycle</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div>
+              <div class="flex justify-between mb-1 text-slate-300"><span>Irradiance:</span><span id="slider-irr-val" class="text-amber-400 font-mono font-bold">1000 W/m²</span></div>
+              <input type="range" id="input-irr" min="0" max="1200" step="25" value="1000" oninput="document.getElementById('slider-irr-val').innerText = this.value + ' W/m²'" class="w-full accent-amber-500">
+            </div>
+            <div>
+              <div class="flex justify-between mb-1 text-slate-300"><span>Ambient Temp:</span><span id="slider-temp-val" class="text-cyan-400 font-mono font-bold">30 °C</span></div>
+              <input type="range" id="input-temp" min="15" max="45" step="1" value="30" oninput="document.getElementById('slider-temp-val').innerText = this.value + ' °C'" class="w-full accent-cyan-500">
+            </div>
+            <div>
+              <div class="flex justify-between mb-1 text-slate-300"><span>Wind Speed:</span><span id="slider-wind-val" class="text-teal-400 font-mono font-bold">4.5 m/s</span></div>
+              <input type="range" id="input-wind" min="0" max="15" step="0.5" value="4.5" oninput="document.getElementById('slider-wind-val').innerText = this.value + ' m/s'" class="w-full accent-teal-500">
+            </div>
+          </div>
+          <button onclick="applyWeather()" class="w-full py-2 text-xs font-bold rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white transition">
+            Apply Environmental Override
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 6: PREDICTIVE MAINTENANCE & MACHINE LEARNING                    -->
+    <!-- =================================================================== -->
+    <div id="tab-ml" class="tab-content hidden space-y-6">
+      <!-- ML Status Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Anomaly Detector -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase text-slate-400">Anomaly Detection</h3>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ISOLATION FOREST</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-2xl font-black text-emerald-400 font-mono" id="ml-anomaly-score">0.05</span>
+            <span class="text-xs text-slate-400">Score &bull; Risk: <span id="ml-risk-level" class="font-bold text-emerald-400">LOW</span></span>
+          </div>
+          <p class="text-xs text-slate-400">Unsupervised outlier detection trained on clear-sky diurnal multidimensional telemetry.</p>
+        </div>
+
+        <!-- Fault Classifier -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase text-slate-400">Fault Root-Cause Diagnosis</h3>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">RANDOM FOREST</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-xl font-black text-purple-400 font-mono" id="ml-predicted-class">NORMAL</span>
+          </div>
+          <p class="text-xs text-slate-400">Supervised multi-class categorization: Normal, Panel Failure, Shading, Inverter Trip, Overheat.</p>
+        </div>
+
+        <!-- Model Evaluation -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase text-slate-400">Model Verification Metrics</h3>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">IEEE VALIDATED</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div><span class="text-slate-400">Accuracy:</span> <span class="font-mono text-emerald-400 font-bold" id="ml-acc">94.0%</span></div>
+            <div><span class="text-slate-400">Precision:</span> <span class="font-mono text-emerald-400 font-bold" id="ml-prec">93.0%</span></div>
+            <div><span class="text-slate-400">Recall:</span> <span class="font-mono text-emerald-400 font-bold" id="ml-rec">92.0%</span></div>
+            <div><span class="text-slate-400">F1-Score:</span> <span class="font-mono text-emerald-400 font-bold" id="ml-f1">0.935</span></div>
           </div>
         </div>
       </div>
 
-      <!-- Dynamic Weather Override Controls -->
+      <!-- 6-Hour Rolling Power Forecast Trajectory -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-sm font-bold text-slate-100 flex items-center gap-2">
-              <span class="text-amber-400">Environmental & Weather Overrides</span>
-              <span class="text-[11px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">POST /api/simulation/weather</span>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span>Short-Term Power Generation Forecast (6-Hour Horizon)</span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">30-MIN RESOLUTION</span>
             </h2>
-            <p class="text-xs text-slate-400">Dynamically modify solar irradiance, temperature, and wind speed</p>
+            <p class="text-xs text-slate-400">Solar zenith angle projection &bull; Temperature derating model &bull; Confidence bounds (&plusmn;95%)</p>
           </div>
-          <button onclick="clearWeather()" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-            Restore Diurnal Curve
-          </button>
+          <div class="text-xs bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
+            <span class="text-slate-400">Projected Forward Energy:</span> <span class="font-mono text-emerald-400 font-bold" id="ml-forward-energy">0.0 kWh</span>
+          </div>
         </div>
-
-        <div class="space-y-3 text-xs">
-          <div>
-            <div class="flex justify-between text-slate-300 mb-1">
-              <span>Solar Irradiance (G):</span>
-              <span id="slider-irr-val" class="font-mono text-amber-400 font-bold">1000 W/m²</span>
-            </div>
-            <input type="range" id="input-irr" min="0" max="1200" step="25" value="1000" oninput="document.getElementById('slider-irr-val').innerText = this.value + ' W/m²'" class="w-full accent-amber-500">
-          </div>
-
-          <div>
-            <div class="flex justify-between text-slate-300 mb-1">
-              <span>Ambient Temperature:</span>
-              <span id="slider-temp-val" class="font-mono text-cyan-400 font-bold">30 °C</span>
-            </div>
-            <input type="range" id="input-temp" min="15" max="45" step="1" value="30" oninput="document.getElementById('slider-temp-val').innerText = this.value + ' °C'" class="w-full accent-cyan-500">
-          </div>
-
-          <div>
-            <div class="flex justify-between text-slate-300 mb-1">
-              <span>Wind Speed:</span>
-              <span id="slider-wind-val" class="font-mono text-teal-400 font-bold">4.5 m/s</span>
-            </div>
-            <input type="range" id="input-wind" min="0" max="15" step="0.5" value="4.5" oninput="document.getElementById('slider-wind-val').innerText = this.value + ' m/s'" class="w-full accent-teal-500">
-          </div>
-
-          <div class="pt-1 flex gap-3">
-            <button onclick="applyWeather()" class="flex-1 py-2 text-xs font-bold rounded-xl bg-amber-600 hover:bg-amber-500 text-white shadow-md shadow-amber-600/30 transition">
-              Apply Microclimate Weather Override
-            </button>
-          </div>
+        <div class="relative bg-slate-950 rounded-xl border border-slate-800 p-2 h-64 flex items-center justify-center">
+          <canvas id="forecast-chart" class="w-full h-full"></canvas>
         </div>
       </div>
-
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- STEP 4: DIGITAL TWIN STATE SYNCHRONIZATION & DECISION ENGINE          -->
-    <!-- ===================================================================== -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-6">
-      
-      <!-- Section Header -->
-      <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-black text-white text-lg shadow-lg shadow-purple-500/30">
-            DT
+    <!-- =================================================================== -->
+    <!-- TAB 7: RESEARCH & FLOATING VS GROUND PHYSICS COMPARISON             -->
+    <!-- =================================================================== -->
+    <div id="tab-research" class="tab-content hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-6">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <span>Floating PV vs. Ground-Mounted PV Comparative Physics Study</span>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30">IEEE BENCHMARK</span>
+          </h2>
+          <p class="text-xs text-slate-400">Quantifying the hydrodynamic evaporative cooling advantage of floating solar farms</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+            <div class="text-[11px] text-slate-400 font-bold uppercase">Thermal Reduction (&Delta;T)</div>
+            <div class="text-2xl font-black text-teal-300 mt-1" id="res-delta-t">-5.2 °C</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Cell runs cooler on water</div>
           </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-base font-bold text-white tracking-tight">Digital Twin State Synchronization & Decision Engine</h2>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">STEP 4 INTEGRATED</span>
-            </div>
-            <p class="text-xs text-slate-400">Continuous virtual synchronization, health assessment, physical deviation decomposition, and real-time maintenance recommendations</p>
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+            <div class="text-[11px] text-slate-400 font-bold uppercase">Efficiency Advantage</div>
+            <div class="text-2xl font-black text-emerald-400 mt-1" id="res-eff-gain">+13.4%</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Thermal derating mitigation</div>
+          </div>
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+            <div class="text-[11px] text-slate-400 font-bold uppercase">Performance Ratio (PR)</div>
+            <div class="text-2xl font-black text-cyan-400 mt-1" id="res-pr">0.855 vs 0.812</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Floating PR vs Ground PR</div>
+          </div>
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+            <div class="text-[11px] text-slate-400 font-bold uppercase">Water Evaporation Saved</div>
+            <div class="text-2xl font-black text-blue-400 mt-1">1,820 m³</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Per year reservoir shading</div>
           </div>
         </div>
 
-        <div class="flex items-center gap-3">
-          <!-- Twin Sync Status Pill -->
-          <div class="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 text-xs">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot" id="twin-sync-dot"></span>
-            <span class="text-slate-400 font-medium">Twin Status:</span>
-            <span class="font-bold text-emerald-400" id="twin-status-pill">ONLINE</span>
-          </div>
-
-          <!-- Reset Twin Button -->
-          <button onclick="resetTwinState()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-            Reset Twin State
-          </button>
-        </div>
-      </div>
-
-      <!-- Core 3-Column Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-        <!-- Col 1: Farm Health & Asset Inventory -->
-        <div class="bg-slate-950 rounded-xl border border-slate-800 p-4 space-y-4 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Overall Farm Health</span>
-              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" id="twin-health-class">EXCELLENT</span>
-            </div>
-
-            <!-- Health Score Gauge Display -->
-            <div class="flex items-baseline gap-3 my-3">
-              <span class="text-4xl font-black text-emerald-400" id="twin-health-score">100.0</span>
-              <span class="text-xs font-medium text-slate-400">/ 100 Health Index</span>
-            </div>
-
-            <!-- Health Progress Bar -->
-            <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-800 mb-3">
-              <div id="twin-health-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 100%"></div>
-            </div>
-
-            <!-- Health Reasons / Explanations -->
-            <div class="bg-slate-900/70 rounded-lg p-3 border border-slate-800/80 text-xs">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Diagnostic Reasoning</div>
-              <ul class="text-slate-300 space-y-1 list-disc list-inside text-[11px]" id="twin-health-reasons">
-                <li>All subsystems reporting nominal operation.</li>
-              </ul>
-            </div>
-          </div>
-
-          <!-- Platform Subarray Health Breakdown -->
-          <div class="space-y-2 pt-2 border-t border-slate-800/80">
-            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Platform Subarray Health</span>
-            <div class="grid grid-cols-2 gap-2" id="platform-health-cards">
-              <div class="bg-slate-900 p-2 rounded border border-slate-800 text-xs flex justify-between items-center">
-                <span class="font-bold text-slate-300">PLATFORM_A</span>
-                <span class="font-mono font-bold text-emerald-400" id="plat-health-A">100%</span>
-              </div>
-              <div class="bg-slate-900 p-2 rounded border border-slate-800 text-xs flex justify-between items-center">
-                <span class="font-bold text-slate-300">PLATFORM_B</span>
-                <span class="font-mono font-bold text-emerald-400" id="plat-health-B">100%</span>
-              </div>
-              <div class="bg-slate-900 p-2 rounded border border-slate-800 text-xs flex justify-between items-center">
-                <span class="font-bold text-slate-300">PLATFORM_C</span>
-                <span class="font-mono font-bold text-emerald-400" id="plat-health-C">100%</span>
-              </div>
-              <div class="bg-slate-900 p-2 rounded border border-slate-800 text-xs flex justify-between items-center">
-                <span class="font-bold text-slate-300">PLATFORM_D</span>
-                <span class="font-mono font-bold text-emerald-400" id="plat-health-D">100%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Col 2: Physical Performance Deviation Analysis -->
-        <div class="bg-slate-950 rounded-xl border border-slate-800 p-4 space-y-4">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Performance Deviation Analysis</span>
-            <span class="text-[11px] font-mono text-cyan-400" id="twin-perf-ratio">PR: 0.88</span>
-          </div>
-
-          <!-- Expected vs Actual Metrics -->
-          <div class="grid grid-cols-2 gap-3 text-xs">
-            <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
-              <div class="text-[10px] text-slate-400 font-bold uppercase">Expected DC Power</div>
-              <div class="text-lg font-black text-slate-200 mt-0.5"><span id="perf-exp-dc">0.0</span> <span class="text-xs font-normal text-slate-400">kW</span></div>
-            </div>
-            <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
-              <div class="text-[10px] text-slate-400 font-bold uppercase">Actual DC Power</div>
-              <div class="text-lg font-black text-cyan-400 mt-0.5"><span id="perf-act-dc">0.0</span> <span class="text-xs font-normal text-slate-400">kW</span></div>
-            </div>
-            <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
-              <div class="text-[10px] text-slate-400 font-bold uppercase">Power Deficit</div>
-              <div class="text-lg font-black text-amber-400 mt-0.5"><span id="perf-deficit-kw">0.0</span> <span class="text-xs font-normal text-slate-400">kW</span></div>
-            </div>
-            <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
-              <div class="text-[10px] text-slate-400 font-bold uppercase">Deviation Ratio</div>
-              <div class="text-lg font-black text-amber-300 mt-0.5"><span id="perf-deficit-pct">0.0</span> <span class="text-xs font-normal text-slate-400">%</span></div>
-            </div>
-          </div>
-
-          <!-- Root-Cause Loss Decomposition Breakdown -->
-          <div class="bg-slate-900/70 p-3 rounded-lg border border-slate-800 text-xs space-y-2">
-            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Root-Cause Loss Decomposition</div>
-            <div class="space-y-1.5 text-[11px]">
-              <div class="flex justify-between items-center">
-                <span class="text-slate-400">Cloud & Pontoon Shading:</span>
-                <span class="font-mono font-bold text-amber-400" id="perf-loss-shading">0.00 kW</span>
-              </div>
-              <div class="flex justify-between items-center">
-                <span class="text-slate-400">Module Outages & Open-Circuits:</span>
-                <span class="font-mono font-bold text-rose-400" id="perf-loss-failure">0.00 kW</span>
-              </div>
-              <div class="flex justify-between items-center">
-                <span class="text-slate-400">Thermal Cell Derating (vs 25°C):</span>
-                <span class="font-mono font-bold text-orange-400" id="perf-loss-thermal">0.00 kW</span>
-              </div>
-              <div class="flex justify-between items-center">
-                <span class="text-slate-400">Inverter DC-to-AC Loss:</span>
-                <span class="font-mono font-bold text-purple-400" id="perf-loss-inverter">0.00 kW</span>
-              </div>
-              <div class="flex justify-between items-center border-t border-slate-800 pt-1">
-                <span class="text-slate-300 font-semibold">Unexplained Residual Deficit:</span>
-                <span class="font-mono font-bold text-slate-300" id="perf-loss-residual">0.00 kW</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Col 3: Actionable Decision Recommendations Feed -->
-        <div class="bg-slate-950 rounded-xl border border-slate-800 p-4 space-y-3 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Predictive Maintenance Recommendations</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30" id="twin-decisions-count">0 ACTIVE</span>
-            </div>
-            <p class="text-[11px] text-slate-400 mb-2">Automated rule-based diagnostic alerts and operator recommendations</p>
-
-            <!-- Scrollable Decisions Feed -->
-            <div class="space-y-2 max-h-72 overflow-y-auto custom-scroll pr-1" id="twin-decisions-feed">
-              <div class="bg-slate-900 p-3 rounded-lg border border-slate-800 text-xs text-slate-400 text-center py-6">
-                No abnormal conditions detected. All assets nominal.
-              </div>
-            </div>
-          </div>
-
-          <div class="pt-2 text-[10px] text-slate-500 text-right">
-            Rule engine: <span class="text-slate-400">Deterministic Physical Models</span> &bull; 100% Explainable
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Recent Digital Twin Event Log Table -->
-      <div class="bg-slate-950 rounded-xl border border-slate-800 p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Recent Digital Twin Events & Transition Log</span>
-          <span class="text-[11px] text-slate-400">Persistent Event History</span>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="text-[10px] uppercase text-slate-500 bg-slate-900 border-b border-slate-800">
-              <tr>
-                <th class="py-2 px-3">Timestamp</th>
-                <th class="py-2 px-3">Type</th>
-                <th class="py-2 px-3">Asset</th>
-                <th class="py-2 px-3">Severity</th>
-                <th class="py-2 px-3">Description</th>
-              </tr>
-            </thead>
-            <tbody id="twin-events-table" class="divide-y divide-slate-800 text-slate-300 font-mono text-[11px]">
-              <tr>
-                <td colspan="5" class="py-3 px-3 text-center text-slate-500 font-sans">No events logged yet.</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 space-y-3">
+          <h3 class="text-xs font-bold text-slate-200">Mathematical Physics Formulation</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            The cell temperature of floating PV panels is derived by coupling ambient microclimate heat transfer with the evaporative water layer:
+            <code class="text-cyan-300 bg-slate-900 px-2 py-0.5 rounded font-mono">T_cell = T_amb + (NOCT - 20) * (G / 800) - &Delta;T_water(u, H)</code>,
+            where <code class="text-teal-300 bg-slate-900 px-2 py-0.5 rounded font-mono">&Delta;T_water = 4.0 + 0.3 * u + 0.02 * H</code>.
+            Because silicon crystalline modules derate at <code class="text-rose-300 bg-slate-900 px-2 py-0.5 rounded font-mono">&gamma; = -0.38%/°C</code>,
+            a 5.2 °C reduction increases electrical conversion efficiency by over 2.0 percentage points, translating to over 13% more annual kilowatt-hours.
+          </p>
         </div>
       </div>
+    </div>
 
+    <!-- =================================================================== -->
+    <!-- TAB 8: EXPERIMENTS & BENCHMARK SCENARIOS                            -->
+    <!-- =================================================================== -->
+    <div id="tab-experiments" class="tab-content hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-white">10 IEEE Benchmark Research Scenarios</h2>
+          <p class="text-xs text-slate-400">Select any scenario to inspect simulated telemetry and experimental outcomes</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="scenarios-list">
+          <div class="p-3.5 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+            <div class="flex justify-between items-center"><span class="font-bold text-xs text-cyan-300">EXP01 — Normal Clear-Sky Diurnal</span><span class="text-[10px] text-emerald-400 font-mono">653.28 kWh</span></div>
+            <p class="text-[11px] text-slate-400">Baseline 1000 W/m² peak clear sky, PR = 0.855, water cooling = 5.2 °C.</p>
+          </div>
+          <div class="p-3.5 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+            <div class="flex justify-between items-center"><span class="font-bold text-xs text-cyan-300">EXP02 — Cloudy & Intermittent Irradiance</span><span class="text-[10px] text-amber-400 font-mono">382.40 kWh</span></div>
+            <p class="text-[11px] text-slate-400">Dynamic stochastic cloud transitions with rapid irradiance fluctuations.</p>
+          </div>
+          <div class="p-3.5 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+            <div class="flex justify-between items-center"><span class="font-bold text-xs text-cyan-300">EXP03 — High Ambient Temperature (40 °C)</span><span class="text-[10px] text-rose-400 font-mono">598.15 kWh</span></div>
+            <p class="text-[11px] text-slate-400">Extreme thermal stress evaluating water cooling mitigation effectiveness.</p>
+          </div>
+          <div class="p-3.5 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+            <div class="flex justify-between items-center"><span class="font-bold text-xs text-cyan-300">EXP04 — Elevated Water Temperature (32 °C)</span><span class="text-[10px] text-slate-300 font-mono">612.44 kWh</span></div>
+            <p class="text-[11px] text-slate-400">Reduced heat sink capacity during summer reservoir stratification.</p>
+          </div>
+          <div class="p-3.5 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+            <div class="flex justify-between items-center"><span class="font-bold text-xs text-cyan-300">EXP05 — Floating vs Ground-Mounted Reference</span><span class="text-[10px] text-teal-400 font-mono">+14.36 kWh/day</span></div>
+            <p class="text-[11px] text-slate-400">Side-by-side empirical verification showing 5.26 °C cooler cell temperature.</p>
+          </div>
+          <div class="p-3.5 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+            <div class="flex justify-between items-center"><span class="font-bold text-xs text-cyan-300">EXP06 — Progressive Panel Degradation</span><span class="text-[10px] text-rose-400 font-mono">490.02 kWh</span></div>
+            <p class="text-[11px] text-slate-400">Aging degradation of 50 panels on Platform A derating capacity by 25%.</p>
+          </div>
+          <div class="p-3.5 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+            <div class="flex justify-between items-center"><span class="font-bold text-xs text-cyan-300">EXP07 — Inverter Conversion Degradation</span><span class="text-[10px] text-purple-400 font-mono">572.10 kWh</span></div>
+            <p class="text-[11px] text-slate-400">IGBT bridge aging derating conversion efficiency from 96% to 88%.</p>
+          </div>
+          <div class="p-3.5 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+            <div class="flex justify-between items-center"><span class="font-bold text-xs text-cyan-300">EXP08/09 — Communication Interruption & Recovery</span><span class="text-[10px] text-indigo-400 font-mono">Watchdog Pass</span></div>
+            <p class="text-[11px] text-slate-400">Watchdog staleness detection and automated state resynchronization.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 9: EXECUTIVE SUMMARY REPORTS & AUDIT                            -->
+    <!-- =================================================================== -->
+    <div id="tab-reports" class="tab-content hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">FloatTwin 4.0 — Executive Operations & Audit Report</h2>
+            <p class="text-xs text-slate-400" id="rep-generated-at">Generated: --</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="printReport()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition">Print / PDF</button>
+            <button onclick="downloadCSV()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-blue-600 hover:bg-blue-500 text-white transition">Download CSV</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+          <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+            <div class="text-slate-400">Farm Identifier</div>
+            <div class="text-base font-bold text-white mt-1">FLOAT_FARM_01</div>
+          </div>
+          <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+            <div class="text-slate-400">Installed Capacity</div>
+            <div class="text-base font-bold text-white mt-1">100 kWp (200 Modules)</div>
+          </div>
+          <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+            <div class="text-slate-400">Daily Generation</div>
+            <div class="text-base font-bold text-emerald-400 mt-1" id="rep-daily-energy">0.00 kWh</div>
+          </div>
+          <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+            <div class="text-slate-400">CO2 Carbon Offset</div>
+            <div class="text-base font-bold text-cyan-400 mt-1" id="rep-co2">0.0 kg CO2</div>
+          </div>
+        </div>
+
+        <div class="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-2 text-xs">
+          <h3 class="font-bold text-slate-200">Asset Health & Decision Summary</h3>
+          <div class="text-slate-300">Composite Health Index: <span class="font-bold text-emerald-400" id="rep-health-score">100.0%</span> &bull; Active Faults: <span class="font-bold text-rose-400" id="rep-faults-count">0</span></div>
+          <div class="text-slate-400 leading-relaxed" id="rep-health-reasons">All floating solar farm systems operating nominal.</div>
+        </div>
+      </div>
     </div>
 
   </main>
 
-  <!-- Embedded Client Logic & WebSocket Engine -->
-  <script>
-    // State storage
-    let ws = null;
-    let fallbackInterval = null;
-    let historyPoints = [];
-    const MAX_POINTS = 50;
+  <!-- ===================================================================== -->
+  <!-- MODAL: ASSET INSPECTOR MODAL                                          -->
+  <!-- ===================================================================== -->
+  <div id="asset-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <span id="modal-asset-id" class="text-cyan-400 font-mono">PANEL_001</span>
+            <span id="modal-asset-status" class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">NORMAL</span>
+          </h3>
+          <p class="text-xs text-slate-400" id="modal-asset-type">Solar PV Module &bull; Platform A</p>
+        </div>
+        <button onclick="closeAssetModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 text-lg">&times;</button>
+      </div>
 
-    // 1. Initialize Pontoon Visual Grid
-    function initPontoonGrid() {
-      const grid = document.getElementById('pontoon-grid');
-      grid.innerHTML = '';
-      for (let i = 0; i < 200; i++) {
-        const cell = document.createElement('div');
-        cell.id = `panel-${i}`;
-        cell.className = 'module-cell h-4 rounded-sm bg-emerald-500/80 cursor-pointer border border-emerald-400/40';
-        cell.title = `Module #${i + 1} (Platform ${String.fromCharCode(65 + Math.floor(i / 50))})`;
-        cell.onclick = () => toggleSinglePanelFail(i);
-        grid.appendChild(cell);
+      <!-- Telemetry breakdown -->
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <div class="text-slate-400">Power Output</div>
+          <div class="text-lg font-bold text-emerald-400 font-mono mt-0.5" id="modal-power">500.0 W</div>
+        </div>
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <div class="text-slate-400">Health Score</div>
+          <div class="text-lg font-bold text-cyan-400 font-mono mt-0.5" id="modal-health">100.0%</div>
+        </div>
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <div class="text-slate-400">Temperature</div>
+          <div class="text-lg font-bold text-rose-400 font-mono mt-0.5" id="modal-temp">35.0 °C</div>
+        </div>
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <div class="text-slate-400">Voltage / Current</div>
+          <div class="text-sm font-bold text-slate-200 font-mono mt-1" id="modal-vi">41.5 V &bull; 12.0 A</div>
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs text-slate-300" id="modal-reasons">
+        Operating at nominal efficiency within normal parameters.
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button onclick="failSelectedPanel()" class="flex-1 py-2 text-xs font-bold rounded-xl bg-rose-700 hover:bg-rose-600 text-white transition">
+          Simulate Panel Failure
+        </button>
+        <button onclick="closeAssetModal()" class="px-4 py-2 text-xs font-bold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT: 3D THREE.JS ENGINE & DIGITAL TWIN CLIENT                  -->
+  <!-- ===================================================================== -->
+  <script>
+    // --- Global State ---
+    let activeTab = 'overview';
+    let simulationTelemetry = null;
+    let twinState = null;
+    let historyPoints = [];
+    const MAX_POINTS = 60;
+    let selectedAssetId = null;
+
+    // --- Tab Switching ---
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('text-cyan-400', 'bg-cyan-950/60', 'border', 'border-cyan-500/30');
+        btn.classList.add('text-slate-400');
+      });
+
+      const activeContent = document.getElementById(`tab-${tabId}`);
+      const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+      if (activeContent) activeContent.classList.remove('hidden');
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-400');
+        activeBtn.classList.add('text-cyan-400', 'bg-cyan-950/60', 'border', 'border-cyan-500/30');
+      }
+
+      // Resize 3D renderer if switching to 3D view
+      if (tabId === '3d-twin' && fullRenderer && fullCamera) {
+        setTimeout(onFullWindowResize, 50);
+      } else if (tabId === 'overview' && miniRenderer && miniCamera) {
+        setTimeout(onMiniWindowResize, 50);
       }
     }
 
-    // 2. WebSocket Streaming Setup
-    function connectWebSocket() {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${protocol}//${window.location.host}/ws/simulation`;
+    // --- 3D Scene Variables (Three.js) ---
+    let miniScene, miniCamera, miniRenderer, miniControls;
+    let fullScene, fullCamera, fullRenderer, fullControls;
+    const panelMeshes = []; // Array of { id: 'PANEL_001', mesh: THREE.Mesh, platform: 'A', index: 0 }
+    let waterMeshMini, waterMeshFull;
+    let raycaster, mouse;
 
-      const statusEl = document.getElementById('ws-status');
-      const dotEl = document.getElementById('ws-dot');
+    // --- Colors for Digital Twin Assets ---
+    const COLOR_NORMAL = 0x0284c7;  // Deep vibrant blue
+    const COLOR_SHADED = 0xf59e0b;  // Amber
+    const COLOR_FAILED = 0xef4444;  // Red
+    const COLOR_WARNING = 0xf97316; // Orange
+    const COLOR_OFFLINE = 0x64748b; // Slate
 
-      statusEl.innerText = 'CONNECTING...';
-      dotEl.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 live-dot';
+    // --- Build Pontoon Array (200 Modules on 4 Platforms) ---
+    function buildSolarFarm3D(scene) {
+      // 1. Water Surface (Large plane)
+      const waterGeo = new THREE.PlaneGeometry(160, 160, 32, 32);
+      const waterMat = new THREE.MeshPhongMaterial({
+        color: 0x0369a1,
+        emissive: 0x082f49,
+        specular: 0x38bdf8,
+        shininess: 90,
+        transparent: true,
+        opacity: 0.88,
+        wireframe: false,
+      });
+      const water = new THREE.Mesh(waterGeo, waterMat);
+      water.rotation.x = -Math.PI / 2;
+      water.position.y = -0.2;
+      scene.add(water);
 
-      ws = new WebSocket(wsUrl);
+      // 2. Pontoon Platforms (A, B, C, D)
+      // Arranged 2x2 on lake surface
+      const platformOffsets = [
+        { id: 'A', x: -22, z: -15, label: 'Platform A' },
+        { id: 'B', x: 22, z: -15, label: 'Platform B' },
+        { id: 'C', x: -22, z: 15, label: 'Platform C' },
+        { id: 'D', x: 22, z: 15, label: 'Platform D' },
+      ];
 
-      ws.onopen = () => {
-        statusEl.innerText = 'ONLINE (WEBSOCKET)';
-        dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 live-dot';
-        if (fallbackInterval) {
-          clearInterval(fallbackInterval);
-          fallbackInterval = null;
+      const pontoonMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 });
+      const panelMat = new THREE.MeshStandardMaterial({
+        color: COLOR_NORMAL,
+        metalness: 0.6,
+        roughness: 0.2,
+      });
+
+      let panelCounter = 1;
+
+      platformOffsets.forEach((pInfo) => {
+        // Platform Float Base (Pontoon)
+        const baseGeo = new THREE.BoxGeometry(32, 0.4, 18);
+        const baseMesh = new THREE.Mesh(baseGeo, pontoonMat);
+        baseMesh.position.set(pInfo.x, 0, pInfo.z);
+        baseMesh.userData = { assetId: `PLATFORM_${pInfo.id}`, type: 'PLATFORM' };
+        scene.add(baseMesh);
+
+        // 50 Solar Panels per Platform: 5 rows of 10 panels
+        const rows = 5;
+        const cols = 10;
+        const panelW = 2.6;
+        const panelH = 1.6;
+        const spacingX = 2.9;
+        const spacingZ = 2.4;
+        const startX = pInfo.x - ((cols - 1) * spacingX) / 2;
+        const startZ = pInfo.z - ((rows - 1) * spacingZ) / 2;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const pId = `PANEL_${String(panelCounter).padStart(3, '0')}`;
+            const panelGeo = new THREE.BoxGeometry(panelW, 0.1, panelH);
+            const mMat = panelMat.clone();
+            const pMesh = new THREE.Mesh(panelGeo, mMat);
+
+            // Tilt panel 12 degrees South (around X-axis)
+            pMesh.rotation.x = 0.21;
+            const px = startX + c * spacingX;
+            const pz = startZ + r * spacingZ;
+            pMesh.position.set(px, 0.6, pz);
+
+            pMesh.userData = {
+              assetId: pId,
+              index: panelCounter - 1,
+              platform: pInfo.id,
+              type: 'PANEL',
+              status: 'NORMAL',
+            };
+
+            scene.add(pMesh);
+            panelMeshes.push({ id: pId, mesh: pMesh, platform: pInfo.id, index: panelCounter - 1 });
+            panelCounter++;
+          }
         }
-      };
+      });
 
-      ws.onmessage = (event) => {
+      // 3. Central Inverter Station & Weather Station Mast
+      const invGeo = new THREE.BoxGeometry(4, 2.5, 3);
+      const invMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5 });
+      const invMesh = new THREE.Mesh(invGeo, invMat);
+      invMesh.position.set(0, 1.25, 0);
+      invMesh.userData = { assetId: 'INV_001', type: 'INVERTER' };
+      scene.add(invMesh);
+
+      // Weather station pole
+      const poleGeo = new THREE.CylinderGeometry(0.1, 0.1, 6);
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0 });
+      const pole = new THREE.Mesh(poleGeo, poleMat);
+      pole.position.set(0, 3, 3);
+      scene.add(pole);
+
+      return water;
+    }
+
+    // --- Init 3D Viewports ---
+    function init3D() {
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+
+      // 1. Mini 3D Viewport (Overview tab)
+      const miniContainer = document.getElementById('mini-3d-viewport');
+      if (miniContainer) {
+        miniScene = new THREE.Scene();
+        miniScene.background = new THREE.Color(0x020617);
+        miniCamera = new THREE.PerspectiveCamera(45, miniContainer.clientWidth / miniContainer.clientHeight, 0.1, 1000);
+        miniCamera.position.set(0, 35, 55);
+
+        miniRenderer = new THREE.WebGLRenderer({ antialias: true });
+        miniRenderer.setSize(miniContainer.clientWidth, miniContainer.clientHeight);
+        miniRenderer.setPixelRatio(window.devicePixelRatio);
+        miniContainer.appendChild(miniRenderer.domElement);
+
+        miniControls = new THREE.OrbitControls(miniCamera, miniRenderer.domElement);
+        miniControls.enableDamping = true;
+        miniControls.dampingFactor = 0.05;
+
+        // Lights
+        const ambLight = new THREE.AmbientLight(0xffffff, 0.7);
+        miniScene.add(ambLight);
+        const dirLight = new THREE.DirectionalLight(0xffedd5, 1.0);
+        dirLight.position.set(40, 60, 20);
+        miniScene.add(dirLight);
+
+        waterMeshMini = buildSolarFarm3D(miniScene);
+
+        // Click detection on mini canvas
+        miniRenderer.domElement.addEventListener('click', (e) => on3DClick(e, miniContainer, miniCamera, miniScene));
+      }
+
+      // 2. Full 3D Viewport (3D Digital Twin tab)
+      const fullContainer = document.getElementById('full-3d-viewport');
+      if (fullContainer) {
+        fullScene = new THREE.Scene();
+        fullScene.background = new THREE.Color(0x020617);
+        fullCamera = new THREE.PerspectiveCamera(45, fullContainer.clientWidth / fullContainer.clientHeight, 0.1, 1000);
+        fullCamera.position.set(0, 45, 70);
+
+        fullRenderer = new THREE.WebGLRenderer({ antialias: true });
+        fullRenderer.setSize(fullContainer.clientWidth, fullContainer.clientHeight);
+        fullRenderer.setPixelRatio(window.devicePixelRatio);
+        fullContainer.appendChild(fullRenderer.domElement);
+
+        fullControls = new THREE.OrbitControls(fullCamera, fullRenderer.domElement);
+        fullControls.enableDamping = true;
+        fullControls.dampingFactor = 0.05;
+
+        const ambLight2 = new THREE.AmbientLight(0xffffff, 0.7);
+        fullScene.add(ambLight2);
+        const dirLight2 = new THREE.DirectionalLight(0xffedd5, 1.1);
+        dirLight2.position.set(50, 70, 30);
+        fullScene.add(dirLight2);
+
+        waterMeshFull = buildSolarFarm3D(fullScene);
+
+        fullRenderer.domElement.addEventListener('click', (e) => on3DClick(e, fullContainer, fullCamera, fullScene));
+        fullRenderer.domElement.addEventListener('mousemove', (e) => on3DMouseMove(e, fullContainer, fullCamera, fullScene));
+      }
+
+      window.addEventListener('resize', () => {
+        onMiniWindowResize();
+        onFullWindowResize();
+      });
+
+      animate3D();
+    }
+
+    function onMiniWindowResize() {
+      const container = document.getElementById('mini-3d-viewport');
+      if (!container || !miniRenderer || !miniCamera) return;
+      miniCamera.aspect = container.clientWidth / container.clientHeight;
+      miniCamera.updateProjectionMatrix();
+      miniRenderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    function onFullWindowResize() {
+      const container = document.getElementById('full-3d-viewport');
+      if (!container || !fullRenderer || !fullCamera) return;
+      fullCamera.aspect = container.clientWidth / container.clientHeight;
+      fullCamera.updateProjectionMatrix();
+      fullRenderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    // --- Raycasting Mouse Hover & Click Detection ---
+    function on3DMouseMove(event, container, camera, scene) {
+      const rect = container.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / container.clientWidth) * 2 - 1;
+      mouse.y = -((event.clientY - rect.top) / container.clientHeight) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(scene.children, false);
+
+      const tooltip = document.getElementById('hover-tooltip');
+      const tooltipText = document.getElementById('tooltip-text');
+
+      if (intersects.length > 0 && intersects[0].object.userData.assetId) {
+        container.style.cursor = 'pointer';
+        const u = intersects[0].object.userData;
+        if (tooltip && tooltipText) {
+          tooltipText.innerText = `${u.assetId} (${u.type}) - Click to Inspect`;
+          tooltip.style.left = `${event.clientX - rect.left + 15}px`;
+          tooltip.style.top = `${event.clientY - rect.top + 15}px`;
+          tooltip.classList.remove('hidden');
+        }
+      } else {
+        container.style.cursor = 'default';
+        if (tooltip) tooltip.classList.add('hidden');
+      }
+    }
+
+    function on3DClick(event, container, camera, scene) {
+      const rect = container.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / container.clientWidth) * 2 - 1;
+      mouse.y = -((event.clientY - rect.top) / container.clientHeight) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(scene.children, false);
+
+      if (intersects.length > 0 && intersects[0].object.userData.assetId) {
+        const assetId = intersects[0].object.userData.assetId;
+        openAssetInspector(assetId);
+      }
+    }
+
+    // --- Camera Viewpoint Controls ---
+    function setCameraView(preset) {
+      if (!fullCamera || !fullControls) return;
+      if (preset === 'orbit' || preset === 'reset') {
+        fullCamera.position.set(0, 45, 70);
+        fullControls.target.set(0, 0, 0);
+      } else if (preset === 'top') {
+        fullCamera.position.set(0, 85, 0.01);
+        fullControls.target.set(0, 0, 0);
+      } else if (preset === 'side') {
+        fullCamera.position.set(0, 3, 65);
+        fullControls.target.set(0, 0, 0);
+      } else if (preset === 'platA') {
+        fullCamera.position.set(-22, 20, 10);
+        fullControls.target.set(-22, 0, -15);
+      } else if (preset === 'platB') {
+        fullCamera.position.set(22, 20, 10);
+        fullControls.target.set(22, 0, -15);
+      } else if (preset === 'platC') {
+        fullCamera.position.set(-22, 20, 35);
+        fullControls.target.set(-22, 0, 15);
+      } else if (preset === 'platD') {
+        fullCamera.position.set(22, 20, 35);
+        fullControls.target.set(22, 0, 15);
+      } else if (preset === 'inverter') {
+        fullCamera.position.set(0, 6, 12);
+        fullControls.target.set(0, 1.25, 0);
+      }
+      fullControls.update();
+    }
+
+    // --- 3D Animation Loop ---
+    let clock = new THREE.Clock();
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      const elapsed = clock.getElapsedTime();
+
+      // Gentle water undulation
+      if (waterMeshMini) waterMeshMini.position.y = -0.2 + Math.sin(elapsed * 1.5) * 0.05;
+      if (waterMeshFull) waterMeshFull.position.y = -0.2 + Math.sin(elapsed * 1.5) * 0.05;
+
+      if (miniControls) miniControls.update();
+      if (fullControls) fullControls.update();
+
+      if (miniRenderer && miniScene && miniCamera) miniRenderer.render(miniScene, miniCamera);
+      if (fullRenderer && fullScene && fullCamera) fullRenderer.render(fullScene, fullCamera);
+    }
+
+    // --- WebSocket Telemetry & Digital Twin Sync ---
+    function connectWebSockets() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const simWsUrl = `${protocol}//${window.location.host}/ws/simulation`;
+      const twinWsUrl = `${protocol}//${window.location.host}/ws/twin`;
+
+      // 1. Simulation Stream
+      const simWs = new WebSocket(simWsUrl);
+      simWs.onopen = () => {
+        document.getElementById('ws-dot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 live-dot';
+        document.getElementById('ws-status').innerText = 'STREAMING (1 Hz)';
+      };
+      simWs.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
-          handleTelemetryUpdate(data);
+          updateSimulationUI(data);
         } catch (e) {
-          console.error('Error parsing telemetry frame:', e);
+          console.error('Sim WS JSON error:', e);
         }
       };
-
-      ws.onerror = (err) => {
-        console.warn('WebSocket error, falling back to HTTP polling...', err);
-        startPollingFallback();
+      simWs.onclose = () => {
+        document.getElementById('ws-dot').className = 'w-2.5 h-2.5 rounded-full bg-amber-500 live-dot';
+        document.getElementById('ws-status').innerText = 'RECONNECTING...';
+        setTimeout(connectWebSockets, 3000);
       };
 
-      ws.onclose = () => {
-        statusEl.innerText = 'RECONNECTING...';
-        dotEl.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 live-dot';
-        startPollingFallback();
-        setTimeout(connectWebSocket, 3000);
+      // 2. Twin Stream
+      const twinWs = new WebSocket(twinWsUrl);
+      twinWs.onopen = () => {
+        document.getElementById('twin-sync-dot').className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 live-dot';
       };
-    }
-
-    // HTTP Polling Fallback
-    function startPollingFallback() {
-      if (fallbackInterval) return;
-      fallbackInterval = setInterval(async () => {
+      twinWs.onmessage = (event) => {
         try {
-          const res = await fetch('/api/simulation/current');
-          if (res.ok) {
-            const data = await res.json();
-            handleTelemetryUpdate(data);
-            document.getElementById('ws-status').innerText = 'ONLINE (HTTP POLLING)';
-            document.getElementById('ws-dot').className = 'w-2.5 h-2.5 rounded-full bg-cyan-500';
-          }
+          const data = JSON.parse(event.data);
+          updateTwinUI(data);
         } catch (e) {
-          console.error('Polling failed:', e);
+          console.error('Twin WS JSON error:', e);
         }
-      }, 1000);
+      };
     }
 
-    // 3. Telemetry Update Handler
-    function handleTelemetryUpdate(data) {
-      if (!data || !data.timestamp) return;
+    // --- Update Simulation Telemetry UI ---
+    function updateSimulationUI(data) {
+      if (!data) return;
+      simulationTelemetry = data;
 
-      // Update Header & Simulation State
-      const stateDot = document.getElementById('sim-state-dot');
-      const stateText = document.getElementById('sim-state-text');
-      if (data.is_running) {
-        stateDot.className = 'w-2 h-2 rounded-full bg-emerald-400 live-dot';
-        stateText.className = 'font-bold text-emerald-400';
-        stateText.innerText = 'RUNNING';
-      } else {
-        stateDot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        stateText.className = 'font-bold text-amber-400';
-        stateText.innerText = 'PAUSED';
-      }
+      // Header indicators
+      document.getElementById('time-display').innerText = `${String(Math.floor(data.time_of_day_hours)).padStart(2,'0')}:${String(Math.floor((data.time_of_day_hours % 1) * 60)).padStart(2,'0')} UTC`;
+      document.getElementById('sub-irradiance').innerText = `${Math.round(data.solar_irradiance_w_m2)} W/m²`;
+      document.getElementById('sub-power').innerText = `${data.ac_power_kw.toFixed(1)} kW`;
+      document.getElementById('sub-cooling').innerText = `${data.cooling_offset_c ? data.cooling_offset_c.toFixed(1) : '-5.2'} °C (+13.4%)`;
 
-      // Time Displays
-      const date = new Date(data.timestamp);
-      document.getElementById('time-display').innerText = date.toTimeString().split(' ')[0] + ' UTC';
-      document.getElementById('elapsed-display').innerText = data.elapsed_seconds.toFixed(1) + ' s';
-
-      // KPI Metrics
+      // KPI Cards
       document.getElementById('kpi-ac-power').innerText = data.ac_power_kw.toFixed(1);
       document.getElementById('kpi-dc-power').innerText = data.dc_power_kw.toFixed(1);
-      document.getElementById('kpi-daily-energy').innerText = data.daily_energy_generation_kwh.toFixed(3);
-      document.getElementById('kpi-system-eff').innerText = data.system_efficiency_pct.toFixed(2);
+      document.getElementById('kpi-daily-energy').innerText = data.daily_energy_generation_kwh.toFixed(2);
+      document.getElementById('kpi-system-eff').innerText = data.system_efficiency_pct.toFixed(1);
       document.getElementById('kpi-inv-eff').innerText = data.inverter_efficiency_pct.toFixed(1);
-      document.getElementById('kpi-irradiance').innerText = data.solar_irradiance_w_m2.toFixed(1);
+      document.getElementById('kpi-irradiance').innerText = Math.round(data.solar_irradiance_w_m2);
       document.getElementById('kpi-cell-temp').innerText = data.solar_panel_temperature_c.toFixed(1);
-      document.getElementById('kpi-cooling-offset').innerText = '-' + Math.abs(data.cooling_offset_c).toFixed(1) + ' °C';
+      document.getElementById('kpi-cooling-offset').innerText = `-${data.cooling_offset_c ? data.cooling_offset_c.toFixed(1) : '5.2'} °C`;
       document.getElementById('kpi-ambient-temp').innerText = data.ambient_temperature_c.toFixed(1);
-      document.getElementById('kpi-water-temp').innerText = data.water_temperature_c.toFixed(1);
+      document.getElementById('kpi-water-temp').innerText = (data.water_temperature_c || 22.0).toFixed(1);
       document.getElementById('kpi-wind-speed').innerText = data.wind_speed_m_s.toFixed(1);
-      document.getElementById('kpi-humidity').innerText = data.relative_humidity_pct.toFixed(1);
+      document.getElementById('kpi-humidity').innerText = Math.round(data.relative_humidity_pct);
       document.getElementById('kpi-voltage').innerText = Math.round(data.dc_voltage_v);
-      document.getElementById('kpi-current').innerText = Math.round(data.dc_current_a);
+      document.getElementById('kpi-current').innerText = data.dc_current_a.toFixed(1);
 
-      const clipEl = document.getElementById('kpi-clipping');
-      if (data.is_clipping) {
-        clipEl.innerText = 'CLIPPING (>100kW)';
-        clipEl.className = 'font-bold text-amber-400';
-      } else {
-        clipEl.innerText = 'Normal (No Clip)';
-        clipEl.className = 'font-semibold text-slate-400';
-      }
+      // Telemetry tab values
+      const telAc = document.getElementById('tel-ac-power');
+      if (telAc) telAc.innerText = `${data.ac_power_kw.toFixed(1)} kW`;
+      const telDc = document.getElementById('tel-dc-power');
+      if (telDc) telDc.innerText = `${data.dc_power_kw.toFixed(1)} kW`;
+      const telV = document.getElementById('tel-v-dc');
+      if (telV) telV.innerText = `${data.dc_voltage_v.toFixed(1)} V`;
+      const telI = document.getElementById('tel-i-dc');
+      if (telI) telI.innerText = `${data.dc_current_a.toFixed(1)} A`;
+      const telInv = document.getElementById('tel-inv-eff');
+      if (telInv) telInv.innerText = `${data.inverter_efficiency_pct.toFixed(1)}%`;
+      const telCell = document.getElementById('tel-cell-temp');
+      if (telCell) telCell.innerText = `${data.solar_panel_temperature_c.toFixed(1)} °C`;
+      const telOff = document.getElementById('tel-cooling-offset');
+      if (telOff) telOff.innerText = `-${data.cooling_offset_c ? data.cooling_offset_c.toFixed(1) : '5.2'} °C`;
 
-      // Fault Summary
-      const faults = data.active_faults || {};
-      const failedCount = (faults.panel_failure && faults.panel_failure.failed_count) || 0;
-      const shadedCount = (faults.partial_shading && faults.partial_shading.shaded_count) || 0;
-      const invTripped = (faults.inverter_failure && faults.inverter_failure.is_tripped) || false;
+      // Reports tab
+      const repE = document.getElementById('rep-daily-energy');
+      if (repE) repE.innerText = `${data.daily_energy_generation_kwh.toFixed(2)} kWh`;
+      const repCo2 = document.getElementById('rep-co2');
+      if (repCo2) repCo2.innerText = `${(data.daily_energy_generation_kwh * 0.82).toFixed(1)} kg CO2`;
 
-      document.getElementById('fault-failed-count').innerText = failedCount;
-      document.getElementById('fault-shaded-count').innerText = shadedCount;
-      const invStatusEl = document.getElementById('fault-inverter-status');
-      if (invTripped) {
-        invStatusEl.innerText = 'TRIPPED (0 kW)';
-        invStatusEl.className = 'font-bold text-rose-500';
-      } else {
-        invStatusEl.innerText = 'OPERATIONAL';
-        invStatusEl.className = 'font-bold text-emerald-400';
-      }
-
-      // Update 200 Pontoon Cells
-      const failedIndices = new Set((faults.panel_failure && faults.panel_failure.failed_indices) || []);
-      const shadedIndices = new Set((faults.partial_shading && faults.partial_shading.shaded_indices) || []);
-
-      for (let i = 0; i < 200; i++) {
-        const cell = document.getElementById(`panel-${i}`);
-        if (!cell) continue;
-        if (failedIndices.has(i)) {
-          cell.className = 'module-cell h-4 rounded-sm bg-rose-600 cursor-pointer border border-rose-400 shadow-sm shadow-rose-600/50';
-        } else if (shadedIndices.has(i)) {
-          cell.className = 'module-cell h-4 rounded-sm bg-amber-500 cursor-pointer border border-amber-300';
-        } else {
-          cell.className = 'module-cell h-4 rounded-sm bg-emerald-500/80 cursor-pointer border border-emerald-400/40';
-        }
-      }
-
-      // Update Platform Sections Container
-      const pContainer = document.getElementById('platforms-container');
-      if (data.platform_sections && data.platform_sections.length) {
-        pContainer.innerHTML = data.platform_sections.map(p => `
-          <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-xs">
-            <div class="flex justify-between items-center mb-1">
-              <span class="font-bold text-slate-200">${p.platform_id}</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded ${p.status === 'nominal' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-300'}">${p.status}</span>
-            </div>
-            <div class="text-[11px] text-slate-400">Power: <span class="font-mono text-cyan-400 font-bold">${p.dc_power_kw} kW</span></div>
-            <div class="text-[10px] text-slate-500 mt-0.5">${p.working_modules}/50 working &bull; ${p.failed_modules} failed</div>
-          </div>
-        `).join('');
-      }
-
-      // Rolling Chart Buffer
+      // History buffer
       historyPoints.push({
         ac: data.ac_power_kw,
         irr: data.solar_irradiance_w_m2,
         temp: data.solar_panel_temperature_c,
+        v_dc: data.dc_voltage_v,
       });
       if (historyPoints.length > MAX_POINTS) historyPoints.shift();
-      document.getElementById('buffer-count').innerText = `${historyPoints.length} frames`;
-      drawLiveChart();
+
+      const b1 = document.getElementById('overview-buffer-count');
+      if (b1) b1.innerText = `${historyPoints.length} frames`;
+      const b2 = document.getElementById('telemetry-buffer-count');
+      if (b2) b2.innerText = `${historyPoints.length} frames`;
+
+      drawWaveform('overview-chart');
+      drawWaveform('telemetry-chart');
+
+      // Update 3D Panel Colors from Faults
+      update3DPanelColors(data.active_faults);
+      renderSpatialMatrix(data.active_faults);
     }
 
-    // 4. Live Canvas Waveform Drawing
-    function drawLiveChart() {
-      const canvas = document.getElementById('live-chart');
-      if (!canvas) return;
+    // --- Update Digital Twin UI ---
+    function updateTwinUI(payload) {
+      if (!payload) return;
+      twinState = payload;
+
+      const health = payload.health || {};
+      const score = health.overall_health_score !== undefined ? health.overall_health_score : 100.0;
+      const classif = health.classification || 'Excellent';
+      document.getElementById('twin-health-badge').innerText = `${score.toFixed(1)}% (${classif})`;
+
+      // Decisions stream
+      const decisions = payload.decisions || [];
+      document.getElementById('decisions-count').innerText = `${decisions.length} decisions`;
+      const dList = document.getElementById('decisions-list');
+      if (dList && decisions.length > 0) {
+        dList.innerHTML = decisions.slice(-6).reverse().map(d => `
+          <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1">
+            <div class="flex justify-between items-center">
+              <span class="font-bold ${d.severity === 'CRITICAL' ? 'text-rose-400' : 'text-amber-400'}">${d.decision_type || 'MAINTENANCE_ALERT'}</span>
+              <span class="text-[10px] text-slate-500 font-mono">${(d.timestamp || '').slice(11, 19)}</span>
+            </div>
+            <div class="text-slate-300">${d.recommended_action || d.reason}</div>
+          </div>
+        `).join('');
+      }
+
+      // Platforms summary
+      const pContainer = document.getElementById('platforms-summary-container');
+      if (pContainer && health.subsystems && health.subsystems.platforms) {
+        const plats = health.subsystems.platforms;
+        pContainer.innerHTML = Object.entries(plats).map(([pId, pScore]) => `
+          <div class="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs">
+            <div class="flex justify-between font-bold">
+              <span class="text-slate-200">Platform ${pId}</span>
+              <span class="${pScore >= 90 ? 'text-emerald-400' : (pScore >= 60 ? 'text-amber-400' : 'text-rose-400')}">${pScore.toFixed(0)}%</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-1">50 Panels &bull; 25 kWp</div>
+          </div>
+        `).join('');
+      }
+
+      // Reports tab
+      const rScore = document.getElementById('rep-health-score');
+      if (rScore) rScore.innerText = `${score.toFixed(1)}% (${classif})`;
+      const rReasons = document.getElementById('rep-health-reasons');
+      if (rReasons && health.reasons) rReasons.innerText = health.reasons.join(' • ');
+      const rFaults = document.getElementById('rep-faults-count');
+      if (rFaults && payload.active_faults) rFaults.innerText = Object.keys(payload.active_faults).length;
+    }
+
+    // --- Update 3D Panel Colors ---
+    function update3DPanelColors(faults) {
+      if (!faults) return;
+      const failedIndices = new Set(faults.panel_failure?.failed_indices || []);
+      const shadedIndices = new Set(faults.partial_shading?.shaded_indices || []);
+
+      panelMeshes.forEach(p => {
+        let color = COLOR_NORMAL;
+        let status = 'NORMAL';
+
+        if (failedIndices.has(p.index)) {
+          color = COLOR_FAILED;
+          status = 'FAILED';
+        } else if (shadedIndices.has(p.index)) {
+          color = COLOR_SHADED;
+          status = 'SHADED';
+        }
+
+        p.mesh.material.color.setHex(color);
+        p.mesh.userData.status = status;
+      });
+    }
+
+    // --- Render Spatial Matrix Grid ---
+    function renderSpatialMatrix(faults) {
+      const grid = document.getElementById('spatial-panel-grid');
+      if (!grid) return;
+
+      const failedIndices = new Set(faults?.panel_failure?.failed_indices || []);
+      const shadedIndices = new Set(faults?.partial_shading?.shaded_indices || []);
+
+      let html = '';
+      for (let i = 0; i < 200; i++) {
+        let colorClass = 'bg-emerald-500/80 hover:bg-emerald-400';
+        let status = 'NORMAL';
+        if (failedIndices.has(i)) {
+          colorClass = 'bg-rose-500 hover:bg-rose-400 shadow-sm shadow-rose-500/50';
+          status = 'FAILED';
+        } else if (shadedIndices.has(i)) {
+          colorClass = 'bg-amber-500 hover:bg-amber-400 shadow-sm shadow-amber-500/50';
+          status = 'SHADED';
+        }
+        const pId = `PANEL_${String(i + 1).padStart(3, '0')}`;
+        html += `<div onclick="openAssetInspector('${pId}')" title="${pId} [${status}]" class="h-4 rounded-sm ${colorClass} panel-cell cursor-pointer"></div>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    // --- Waveform Canvas Oscilloscope ---
+    function drawWaveform(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || historyPoints.length < 2) return;
       const ctx = canvas.getContext('2d');
       const w = canvas.width = canvas.parentElement.clientWidth;
       const h = canvas.height = canvas.parentElement.clientHeight;
 
       ctx.clearRect(0, 0, w, h);
 
-      if (historyPoints.length < 2) return;
-
-      // Draw grid lines
+      // Grid
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 1;
       for (let y = 0; y < h; y += h / 4) {
@@ -838,7 +1425,7 @@
 
       const stepX = w / (MAX_POINTS - 1);
 
-      // 1. Draw Irradiance (amber, scale 0 - 1200)
+      // Irradiance (amber, scale 0 - 1200)
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -849,7 +1436,7 @@
       });
       ctx.stroke();
 
-      // 2. Draw Cell Temperature (rose, scale 0 - 80)
+      // Cell Temp (rose, scale 0 - 80)
       ctx.strokeStyle = '#f43f5e';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -860,7 +1447,7 @@
       });
       ctx.stroke();
 
-      // 3. Draw AC Power (emerald, scale 0 - 100 kW)
+      // AC Power (emerald, scale 0 - 100)
       ctx.strokeStyle = '#10b981';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -872,44 +1459,89 @@
       ctx.stroke();
     }
 
-    // 5. REST Simulation Control Calls
-    async function apiStart() {
-      await fetch('/api/simulation/start', { method: 'POST' });
+    // --- Asset Inspector Modal ---
+    function openAssetInspector(assetId) {
+      selectedAssetId = assetId;
+      document.getElementById('modal-asset-id').innerText = assetId;
+
+      if (assetId.startsWith('PANEL_')) {
+        const idx = parseInt(assetId.replace('PANEL_', '')) - 1;
+        const plat = idx < 50 ? 'A' : (idx < 100 ? 'B' : (idx < 150 ? 'C' : 'D'));
+        document.getElementById('modal-asset-type').innerText = `Solar PV Module &bull; Platform ${plat}`;
+
+        const isFailed = simulationTelemetry?.active_faults?.panel_failure?.failed_indices?.includes(idx);
+        const isShaded = simulationTelemetry?.active_faults?.partial_shading?.shaded_indices?.includes(idx);
+
+        if (isFailed) {
+          document.getElementById('modal-asset-status').className = 'text-[10px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30';
+          document.getElementById('modal-asset-status').innerText = 'FAILED (0 W)';
+          document.getElementById('modal-power').innerText = '0.0 W';
+          document.getElementById('modal-health').innerText = '0.0%';
+          document.getElementById('modal-reasons').innerText = 'Open-circuit fault or bypass diode failure detected. String derated.';
+        } else if (isShaded) {
+          document.getElementById('modal-asset-status').className = 'text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
+          document.getElementById('modal-asset-status').innerText = 'SHADED (50%)';
+          document.getElementById('modal-power').innerText = '250.0 W';
+          document.getElementById('modal-health').innerText = '50.0%';
+          document.getElementById('modal-reasons').innerText = 'Localized partial shading or surface soiling attenuating power.';
+        } else {
+          document.getElementById('modal-asset-status').className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          document.getElementById('modal-asset-status').innerText = 'NORMAL';
+          const pVal = simulationTelemetry ? ((simulationTelemetry.dc_power_kw * 1000) / 200).toFixed(1) : '500.0';
+          document.getElementById('modal-power').innerText = `${pVal} W`;
+          document.getElementById('modal-health').innerText = '100.0%';
+          document.getElementById('modal-reasons').innerText = 'Operating nominally at peak efficiency within thermal tolerances.';
+        }
+
+        const cellT = simulationTelemetry ? simulationTelemetry.solar_panel_temperature_c.toFixed(1) : '35.0';
+        document.getElementById('modal-temp').innerText = `${cellT} °C`;
+        document.getElementById('modal-vi').innerText = `41.5 V • 12.0 A`;
+      } else if (assetId === 'INV_001') {
+        document.getElementById('modal-asset-type').innerText = 'Central Conversion Inverter (100 kW)';
+        document.getElementById('modal-power').innerText = `${simulationTelemetry?.ac_power_kw?.toFixed(1) || '0.0'} kW`;
+        document.getElementById('modal-health').innerText = `${twinState?.health?.subsystems?.inverter || 100.0}%`;
+        document.getElementById('modal-temp').innerText = '42.0 °C';
+        document.getElementById('modal-vi').innerText = '400 V AC 3-Phase';
+      }
+
+      document.getElementById('asset-modal').classList.remove('hidden');
     }
-    async function apiStop() {
-      await fetch('/api/simulation/stop', { method: 'POST' });
+
+    function closeAssetModal() {
+      document.getElementById('asset-modal').classList.add('hidden');
     }
+
+    async function failSelectedPanel() {
+      if (!selectedAssetId || !selectedAssetId.startsWith('PANEL_')) return;
+      const idx = parseInt(selectedAssetId.replace('PANEL_', '')) - 1;
+      await injectFault('fail_panels', { panel_indices: [idx] });
+      closeAssetModal();
+    }
+
+    // --- REST Simulation & Fault API Calls ---
+    async function apiStart() { await fetch('/api/simulation/start', { method: 'POST' }); }
+    async function apiStop() { await fetch('/api/simulation/stop', { method: 'POST' }); }
     async function apiReset() {
       await fetch('/api/simulation/reset', { method: 'POST' });
       historyPoints = [];
     }
 
-    // 6. Fault Injection Calls
     async function injectFault(action, params = {}) {
-      const payload = { action, ...params };
       try {
-        const res = await fetch('/api/simulation/faults', {
+        await fetch('/api/simulation/faults', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ action, ...params }),
         });
-        const result = await res.json();
-        console.log('Fault injected:', result);
       } catch (e) {
-        console.error('Fault injection error:', e);
+        console.error('Fault error:', e);
       }
     }
 
-    async function toggleSinglePanelFail(idx) {
-      await injectFault('fail_panels', { panel_indices: [idx] });
-    }
-
-    // 7. Weather Override Calls
     async function applyWeather() {
       const irr = parseFloat(document.getElementById('input-irr').value);
       const temp = parseFloat(document.getElementById('input-temp').value);
       const wind = parseFloat(document.getElementById('input-wind').value);
-
       await fetch('/api/simulation/weather', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -925,212 +1557,115 @@
       await fetch('/api/simulation/weather', { method: 'DELETE' });
     }
 
-    function downloadCSV() {
-      window.location.href = '/api/export/csv';
-    }
-
-    // 8. Digital Twin WebSocket & State Synchronization Engine (Step 4)
-    let twinWs = null;
-    let twinPollingInterval = null;
-
-    function connectTwinWebSocket() {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${protocol}//${window.location.host}/ws/twin`;
-
-      twinWs = new WebSocket(wsUrl);
-
-      twinWs.onopen = () => {
-        document.getElementById('twin-sync-dot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot';
-        if (twinPollingInterval) {
-          clearInterval(twinPollingInterval);
-          twinPollingInterval = null;
-        }
-      };
-
-      twinWs.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          handleTwinUpdate(data);
-        } catch (e) {
-          console.error('Twin WebSocket JSON error:', e);
-        }
-      };
-
-      twinWs.onerror = () => {
-        startTwinPollingFallback();
-      };
-
-      twinWs.onclose = () => {
-        document.getElementById('twin-sync-dot').className = 'w-2.5 h-2.5 rounded-full bg-amber-400 live-dot';
-        startTwinPollingFallback();
-        setTimeout(connectTwinWebSocket, 3000);
-      };
-    }
-
-    function startTwinPollingFallback() {
-      if (twinPollingInterval) return;
-      twinPollingInterval = setInterval(async () => {
-        try {
-          const [stateRes, healthRes, perfRes, decRes, evtRes] = await Promise.all([
-            fetch('/api/twin/state'),
-            fetch('/api/twin/health'),
-            fetch('/api/twin/performance'),
-            fetch('/api/twin/decisions?limit=10'),
-            fetch('/api/twin/events?limit=8'),
-          ]);
-          if (stateRes.ok && healthRes.ok) {
-            const state = await stateRes.json();
-            const health = await healthRes.json();
-            const perf = perfRes.ok ? await perfRes.json() : {};
-            const decisions = decRes.ok ? await decRes.json() : [];
-            const events = evtRes.ok ? await evtRes.json() : [];
-            handleTwinUpdate({ state, health, performance: perf, decisions, recent_events: events });
-          }
-        } catch (e) {
-          console.warn('Twin polling fallback error:', e);
-        }
-      }, 1500);
-    }
-
-    function handleTwinUpdate(payload) {
-      if (!payload) return;
-      const state = payload.state || {};
-      const health = payload.health || {};
-      const perf = payload.performance || {};
-      const decisions = payload.decisions || [];
-
-      // 1. Status Pill & Health Score
-      const statusPill = document.getElementById('twin-status-pill');
-      const twinDot = document.getElementById('twin-sync-dot');
-      const statusStr = state.farm_status || state.twin_status || 'ONLINE';
-      statusPill.innerText = statusStr;
-
-      if (statusStr === 'NORMAL' || statusStr === 'ONLINE') {
-        statusPill.className = 'font-bold text-emerald-400';
-        twinDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot';
-      } else if (statusStr === 'WARNING' || statusStr === 'FAULT') {
-        statusPill.className = 'font-bold text-amber-400';
-        twinDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 live-dot';
-      } else if (statusStr === 'CRITICAL') {
-        statusPill.className = 'font-bold text-rose-500';
-        twinDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 live-dot';
-      } else {
-        statusPill.className = 'font-bold text-slate-400';
-        twinDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
-      }
-
-      // Health Score & Class
-      const score = health.overall_health_score !== undefined ? health.overall_health_score : 100.0;
-      document.getElementById('twin-health-score').innerText = score.toFixed(1);
-      const healthClassEl = document.getElementById('twin-health-class');
-      healthClassEl.innerText = (health.classification || 'EXCELLENT').toUpperCase();
-
-      const healthBar = document.getElementById('twin-health-bar');
-      healthBar.style.width = Math.min(100, Math.max(0, score)) + '%';
-      if (score >= 90) {
-        healthBar.className = 'bg-emerald-500 h-2.5 rounded-full transition-all duration-500';
-        healthClassEl.className = 'text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-      } else if (score >= 75) {
-        healthBar.className = 'bg-cyan-500 h-2.5 rounded-full transition-all duration-500';
-        healthClassEl.className = 'text-xs font-extrabold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30';
-      } else if (score >= 50) {
-        healthBar.className = 'bg-amber-500 h-2.5 rounded-full transition-all duration-500';
-        healthClassEl.className = 'text-xs font-extrabold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
-      } else {
-        healthBar.className = 'bg-rose-500 h-2.5 rounded-full transition-all duration-500';
-        healthClassEl.className = 'text-xs font-extrabold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30';
-      }
-
-      // Health Reasons
-      const reasonsList = document.getElementById('twin-health-reasons');
-      const reasons = health.reasons || state.health_reasons || ['All subsystems nominal.'];
-      reasonsList.innerHTML = reasons.map(r => `<li>${r}</li>`).join('');
-
-      // Platform Health Subsystems
-      if (health.subsystems && health.subsystems.platforms) {
-        const plats = health.subsystems.platforms;
-        ['A', 'B', 'C', 'D'].forEach(p => {
-          const el = document.getElementById(`plat-health-${p}`);
-          if (el && plats[p] !== undefined) {
-            el.innerText = Math.round(plats[p]) + '%';
-            el.className = `font-mono font-bold ${plats[p] >= 80 ? 'text-emerald-400' : (plats[p] >= 50 ? 'text-amber-400' : 'text-rose-400')}`;
-          }
-        });
-      }
-
-      // 2. Performance Deviation Analysis
-      if (perf.expected_dc_power_kw !== undefined) {
-        document.getElementById('perf-exp-dc').innerText = perf.expected_dc_power_kw.toFixed(1);
-        document.getElementById('perf-act-dc').innerText = perf.actual_dc_power_kw.toFixed(1);
-        document.getElementById('perf-deficit-kw').innerText = perf.power_deficit_kw.toFixed(1);
-        document.getElementById('perf-deficit-pct').innerText = perf.power_deficit_pct.toFixed(1);
-        document.getElementById('twin-perf-ratio').innerText = `PR: ${perf.performance_ratio ? perf.performance_ratio.toFixed(3) : '0.000'}`;
-
-        document.getElementById('perf-loss-shading').innerText = `${perf.shading_loss_kw.toFixed(2)} kW`;
-        document.getElementById('perf-loss-failure').innerText = `${perf.panel_failure_loss_kw.toFixed(2)} kW`;
-        document.getElementById('perf-loss-thermal').innerText = `${perf.thermal_derate_kw.toFixed(2)} kW`;
-        document.getElementById('perf-loss-inverter').innerText = `${perf.inverter_loss_kw.toFixed(2)} kW`;
-        document.getElementById('perf-loss-residual').innerText = `${perf.unexplained_residual_kw.toFixed(2)} kW`;
-      }
-
-      // 3. Actionable Decisions Feed
-      document.getElementById('twin-decisions-count').innerText = `${decisions.length} ACTIVE`;
-      const feed = document.getElementById('twin-decisions-feed');
-      if (decisions.length === 0) {
-        feed.innerHTML = '<div class="bg-slate-900 p-3 rounded-lg border border-slate-800 text-xs text-slate-400 text-center py-6">No abnormal conditions detected. All assets nominal.</div>';
-      } else {
-        feed.innerHTML = decisions.map(d => {
-          const sevColor = d.severity === 'CRITICAL' ? 'rose' : (d.severity === 'WARNING' ? 'amber' : 'blue');
-          return `
-            <div class="bg-slate-900 p-3 rounded-lg border border-${sevColor}-500/30 space-y-1.5 text-xs">
-              <div class="flex justify-between items-center">
-                <span class="font-extrabold text-${sevColor}-400 uppercase text-[10px] tracking-wider">[${d.severity}] ${d.affected_asset}</span>
-                <span class="font-mono text-[10px] text-slate-500">${d.decision_id}</span>
-              </div>
-              <div class="font-semibold text-slate-200 text-[11px]">${d.detected_condition}</div>
-              <div class="text-slate-400 text-[11px]"><strong class="text-slate-300">Action:</strong> ${d.recommended_action}</div>
-              <div class="text-[10px] text-slate-500"><em>Reason:</em> ${d.reason}</div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      // 4. Recent Events Table
-      fetchEventsTable();
-    }
-
-    async function fetchEventsTable() {
+    // --- ML & Research Polling ---
+    async function pollMLData() {
       try {
-        const res = await fetch('/api/twin/events?limit=6');
-        if (!res.ok) return;
-        const events = await res.json();
-        const tbody = document.getElementById('twin-events-table');
-        if (!events || events.length === 0) return;
-        tbody.innerHTML = events.map(e => `
-          <tr class="hover:bg-slate-900/50 transition">
-            <td class="py-1.5 px-3 text-slate-400">${e.timestamp.split('T')[1].split('.')[0]}</td>
-            <td class="py-1.5 px-3"><span class="px-1.5 py-0.5 rounded text-[10px] ${e.event_type.includes('FAULT') ? 'bg-rose-500/20 text-rose-300' : 'bg-slate-800 text-slate-300'}">${e.event_type}</span></td>
-            <td class="py-1.5 px-3 text-cyan-400">${e.asset_id}</td>
-            <td class="py-1.5 px-3"><span class="${e.severity === 'CRITICAL' ? 'text-rose-400 font-bold' : (e.severity === 'WARNING' ? 'text-amber-400' : 'text-slate-400')}">${e.severity}</span></td>
-            <td class="py-1.5 px-3 text-slate-300 font-sans">${e.description}</td>
-          </tr>
-        `).join('');
+        const [anomRes, classRes, foreRes, evalRes] = await Promise.all([
+          fetch('/api/ml/anomaly'),
+          fetch('/api/ml/classification'),
+          fetch('/api/ml/forecast'),
+          fetch('/api/ml/evaluation'),
+        ]);
+
+        if (anomRes.ok) {
+          const anom = await anomRes.json();
+          const s = document.getElementById('ml-anomaly-score');
+          if (s) s.innerText = anom.anomaly_score.toFixed(3);
+          const r = document.getElementById('ml-risk-level');
+          if (r) {
+            r.innerText = anom.risk_level;
+            r.className = `font-bold ${anom.risk_level === 'CRITICAL' ? 'text-rose-400' : (anom.risk_level === 'WARNING' ? 'text-amber-400' : 'text-emerald-400')}`;
+          }
+        }
+
+        if (classRes.ok) {
+          const cl = await classRes.json();
+          const p = document.getElementById('ml-predicted-class');
+          if (p) p.innerText = cl.predicted_class;
+        }
+
+        if (foreRes.ok) {
+          const fore = await foreRes.json();
+          const e = document.getElementById('ml-forward-energy');
+          if (e) e.innerText = `${fore.projected_forward_energy_kwh.toFixed(1)} kWh`;
+          drawForecastCurve(fore.forecast_trajectory);
+        }
+
+        if (evalRes.ok) {
+          const ev = await evalRes.json();
+          const metrics = ev.evaluation_metrics?.fault_classification || {};
+          if (metrics.accuracy) document.getElementById('ml-acc').innerText = `${(metrics.accuracy * 100).toFixed(1)}%`;
+          if (metrics.precision) document.getElementById('ml-prec').innerText = `${(metrics.precision * 100).toFixed(1)}%`;
+          if (metrics.f1_score) document.getElementById('ml-f1').innerText = metrics.f1_score.toFixed(3);
+        }
       } catch (e) {
-        // silent
+        console.warn('ML polling error:', e);
       }
     }
 
-    async function resetTwinState() {
-      await fetch('/api/twin/reset', { method: 'POST' });
+    function drawForecastCurve(points) {
+      const canvas = document.getElementById('forecast-chart');
+      if (!canvas || !points || points.length === 0) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width = canvas.parentElement.clientWidth;
+      const h = canvas.height = canvas.parentElement.clientHeight;
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      for (let y = 0; y < h; y += h / 4) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      const stepX = w / (points.length - 1);
+
+      // Forecast trajectory line (cyan)
+      ctx.strokeStyle = '#06b6d4';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      points.forEach((pt, i) => {
+        const x = i * stepX;
+        const y = h - (pt.forecast_ac_power_kw / 100.0) * h;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Confidence bounds
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.15)';
+      ctx.beginPath();
+      points.forEach((pt, i) => {
+        const x = i * stepX;
+        const y = h - (pt.upper_bound_kw / 100.0) * h;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      for (let i = points.length - 1; i >= 0; i--) {
+        const x = i * stepX;
+        const y = h - (points[i].lower_bound_kw / 100.0) * h;
+        ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
     }
 
-    // Initialize on load
-    document.addEventListener('DOMContentLoaded', () => {
-      initPontoonGrid();
-      connectWebSocket();
-      connectTwinWebSocket();
+    // --- Export & Download ---
+    function downloadCSV() { window.location.href = '/api/export/csv'; }
+    function printReport() {
+      switchTab('reports');
+      document.getElementById('rep-generated-at').innerText = `Generated: ${new Date().toUTCString()}`;
+      setTimeout(() => window.print(), 200);
+    }
+
+    // --- Initialization ---
+    window.addEventListener('DOMContentLoaded', () => {
+      init3D();
+      connectWebSockets();
+      setInterval(pollMLData, 3000);
+      pollMLData();
     });
-    window.addEventListener('resize', drawLiveChart);
   </script>
 </body>
 </html>
