@@ -1,0 +1,40 @@
+# FloatTwin 4.0 - MQTT Broker & Topic Configuration
+
+broker:
+  host: "localhost"
+  port: 1883
+  keepalive: 60
+  client_id_prefix: "floattwin"
+  reconnect_min_delay_s: 1.0
+  reconnect_max_delay_s: 120.0
+  clean_session: true
+  auth:
+    enabled: false                 # Unauthenticated for isolated local development
+    username: ""
+    password: ""
+
+topics:
+  prefix: "floattwin/farm01"
+  environment: "floattwin/farm01/environment"
+  electrical: "floattwin/farm01/electrical"
+  status: "floattwin/farm01/status"
+  twin_state: "floattwin/farm01/twin/state"
+  alerts: "floattwin/farm01/alerts"
+  decision: "floattwin/farm01/decision"
+  control: "floattwin/farm01/control"
+
+qos:
+  telemetry: 0
+  status: 1
+  alerts: 1
+  twin_state: 1
+  decision: 1
+
+retained:
+  status: true
+  twin_state: true
+  alerts: false
+  telemetry: false
+
+health:
+  heartbeat_interval_seconds: 10

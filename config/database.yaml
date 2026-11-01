@@ -1,0 +1,25 @@
+# FloatTwin 4.0 - Database Configuration (InfluxDB v2 & SQLite Local Fallback)
+
+influxdb:
+  url: "http://localhost:8086"
+  token: "floattwin-super-secret-admin-token-2026"
+  org: "floattwin_org"
+  bucket: "floattwin_telemetry"
+  retention_days: 30
+  timeout_ms: 10000
+  batch_size: 100
+  flush_interval_ms: 1000
+
+measurements:
+  environmental: "environmental_telemetry"
+  electrical: "electrical_telemetry"
+  farm_status: "farm_status"
+  twin_state: "twin_state"
+  anomaly_events: "anomaly_events"
+  decision_events: "decision_events"
+  experiment_results: "experiment_results"
+
+local_fallback:
+  enabled: true
+  sqlite_path: "database/floattwin_local.db"
+  csv_export_dir: "experiments/exports"

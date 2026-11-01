@@ -1,0 +1,69 @@
+# FloatTwin 4.0 - Floating Solar PV Farm Simulation Configuration
+# Parameterized 100 kWp Floating Photovoltaic System
+
+farm:
+  farm_id: "FLOATTWIN_001"
+  name: "FloatTwin Reservoir Pilot Plant"
+  location: "Inland Freshwater Reservoir"
+  latitude: 23.5
+  longitude: 87.3
+  timezone: "UTC"
+
+photovoltaic:
+  installed_dc_capacity_kw: 100.0  # 100 kWp
+  number_of_modules: 200
+  module_rating_wp: 500.0          # 500 Wp per module
+  stc_irradiance_w_m2: 1000.0
+  stc_cell_temp_c: 25.0
+  temp_coefficient_gamma: -0.0038  # -0.38% per °C (typical monocrystalline silicon)
+  noct_c: 45.0                     # Nominal Operating Cell Temperature in °C
+  v_mp_stc_v: 42.5                 # Max power voltage per module at STC
+  i_mp_stc_a: 11.76                # Max power current per module at STC
+  modules_per_string: 20           # 10 strings in parallel
+  strings_in_parallel: 10
+
+thermal_model:
+  cooling_mode: "floating"         # "floating" or "ground_reference"
+  delta_t_water: 5.0               # Configurable thermal reduction due to water heat-sink (°C)
+  wind_cooling_coefficient: 0.05   # Convective cooling impact per m/s of wind
+  water_temp_default_c: 22.0
+
+inverter:
+  inverter_id: "INV_001"
+  rated_capacity_kw: 100.0         # 100 kW inverter max capacity
+  nominal_efficiency: 0.96         # 96% base efficiency
+  clipping_enabled: true
+  min_operational_dc_kw: 0.5       # Minimum cut-in power threshold
+
+environmental:
+  diurnal_cycle_hours: 24
+  peak_irradiance_w_m2: 1000.0
+  irradiance_noise_std: 15.0
+  ambient_temp_min_c: 18.0
+  ambient_temp_max_c: 38.0
+  water_temp_min_c: 20.0
+  water_temp_max_c: 26.0
+  humidity_min_pct: 35.0
+  humidity_max_pct: 85.0
+  wind_speed_mean_m_s: 4.5
+  wind_speed_std_m_s: 1.5
+
+simulation:
+  time_step_seconds: 5
+  time_series_interval_seconds: 5
+  simulation_duration_hours: 24
+  random_seed: 42                  # Deterministic seed for reproducible experiments
+  schema_version: "1.0.0"
+
+anomaly_thresholds:
+  irradiance_min_w_m2: 0.0
+  irradiance_max_w_m2: 1350.0
+  cell_temp_min_c: -10.0
+  cell_temp_max_c: 85.0
+  cell_temp_warning_c: 65.0
+  water_temp_min_c: 0.0
+  water_temp_max_c: 45.0
+  inverter_efficiency_min_expected: 0.88
+  power_deficit_warning_pct: 15.0  # Alert when actual vs expected power is > 15% deficient
+  power_deficit_critical_pct: 25.0 # Critical alert when actual vs expected power is > 25% deficient
+  stale_data_timeout_seconds: 15   # Flag twin telemetry as stale if no update for > 15s
