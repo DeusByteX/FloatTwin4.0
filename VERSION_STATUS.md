@@ -7,8 +7,8 @@
 | **v0.1** | Project Foundation & Architecture | Completed | 5 | 0 | Initialize config, directory layout, logging, test skeleton |
 | **v0.2** | Solar Simulation Engine | Completed | 8 | 0 | Complete mathematical PV model, thermal mechanics, energy integration |
 | **v0.3** | MQTT Broker & Protocol Integration | Completed | 8 | 0 | Implement schemas, paho MQTT pub/sub, validation |
-| **v0.4** | Node-RED Telemetry Orchestration | In Progress | 0 | 0 | Create Node-RED flow JSON & pipeline validation |
-| **v0.5** | Digital Twin Engine & State Machine | Pending | - | - | Implement synchronized Twin state model, freshness, REST API |
+| **v0.4** | Node-RED Telemetry Orchestration | Completed | 5 | 0 | Create Node-RED flow JSON & pipeline validation |
+| **v0.5** | Digital Twin Engine & State Machine | In Progress | 0 | 0 | Implement synchronized Twin state model, freshness, REST API |
 | **v0.6** | InfluxDB Time-Series Engine | Pending | - | - | InfluxDB client, measurements, queries, retention |
 | **v0.7** | Grafana Industrial Dashboards | Pending | - | - | 5 Grafana dashboards JSON & provisioning files |
 | **v0.8** | Intelligent Decision & Maintenance Engine | Pending | - | - | Explainable rule engine, alerts, recommended actions |
@@ -17,6 +17,24 @@
 | **v1.1** | Research & Experimental Validation | Pending | - | - | 10 experimental scenarios, data exports, graphs |
 | **v1.2** | IEEE Research Manuscript | Pending | - | - | LaTeX paper draft, methodology, verified BibTeX |
 | **v1.3** | Final Verification & Delivery | Pending | - | - | Final regression test, user manual, demo runner |
+
+---
+
+### Version 0.4 Summary
+- **Features Implemented**:
+  - Full production Node-RED orchestration flow (`node_red/flows.json`) with zero placeholders.
+  - Ingestion from wildcard MQTT topic (`floattwin/farm01/#`).
+  - Schema validation function node quarantining un-simulated or corrupted payloads.
+  - Switch router distributing packets across 6 dedicated topic streams.
+  - Nanosecond InfluxDB line-protocol transformations for environmental, electrical, state, status, alert, and decision records.
+  - Global error catch node protecting the workflow from unexpected execution crashes.
+  - Comprehensive import and setup instructions (`node_red/README.md`).
+- **Files Created**:
+  - `node_red/flows.json`
+  - `node_red/README.md`
+  - `tests/unit/test_node_red.py`
+- **Verification Plan**:
+  - 5 new unit tests in `test_node_red.py` covering JSON flow syntax, required node types, topic routing, catch node connectivity, and Line Protocol formatting. All 26/26 suite tests passing.
 
 ---
 

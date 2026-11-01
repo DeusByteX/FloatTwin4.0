@@ -2,6 +2,12 @@
 
 ## Chronological Project Execution Record
 
+### 2026-11-01 - Milestone 0.4: Node-RED Integration & Flow Orchestration
+- **Production Flows**: Built `node_red/flows.json` with MQTT In, JSON parsing, payload validation, topic switch routing, InfluxDB line-protocol generation, and HTTP POST writing.
+- **Resilience**: Integrated global Catch error handling and quarantine debug nodes.
+- **Documentation**: Provided import and configuration instructions in `node_red/README.md`.
+- **Testing**: Added `test_node_red.py` suite verifying flow connectivity, node presence, and Line Protocol generation logic; 26/26 suite tests passing.
+
 ### 2026-11-01 - Milestone 0.3: MQTT Broker & Protocol Integration
 - **Topic Hierarchy**: Standardized strict namespace `floattwin/farm01/{environment,electrical,status,twin/state,alerts,decision}`.
 - **Message Integrity**: Defined Pydantic models enforcing ISO 8601 timestamps, bounds checking, and strict `source_type="simulated"`.
