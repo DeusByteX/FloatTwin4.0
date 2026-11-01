@@ -1,0 +1,91 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "graphTooltip": 1,
+  "id": null,
+  "panels": [
+    {
+      "id": 1,
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "type": "stat",
+      "title": "Critical Anomalies",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -1h) |> filter(fn: (r) => r._measurement == \"anomaly_events\") |> filter(fn: (r) => r.severity == \"CRITICAL\") |> count()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } } }
+    },
+    {
+      "id": 2,
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "type": "stat",
+      "title": "Warning Alerts",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -1h) |> filter(fn: (r) => r._measurement == \"anomaly_events\") |> filter(fn: (r) => r.severity == \"WARNING\") |> count()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 1 }] } } }
+    },
+    {
+      "id": 3,
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "type": "stat",
+      "title": "Recommended Actions Count",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -1h) |> filter(fn: (r) => r._measurement == \"decision_events\") |> count()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] } } }
+    },
+    {
+      "id": 4,
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "type": "stat",
+      "title": "Mean Power Deficit (Last Hour)",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -1h) |> filter(fn: (r) => r._measurement == \"electrical_telemetry\") |> filter(fn: (r) => r._field == \"power_deficit\") |> mean()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "kw", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5 }, { "color": "red", "value": 15 }] } } }
+    },
+    {
+      "id": 5,
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "type": "table",
+      "title": "Predictive Maintenance Decisions",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -6h) |> filter(fn: (r) => r._measurement == \"decision_events\") |> limit(n: 20)",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "type": "table",
+      "title": "Anomaly & Fault Log",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -6h) |> filter(fn: (r) => r._measurement == \"anomaly_events\") |> limit(n: 20)",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["floattwin", "decision", "maintenance"],
+  "time": { "from": "now-6h", "to": "now" },
+  "title": "FloatTwin 4.0 - Decision and Maintenance",
+  "uid": "floattwin_decision_maintenance",
+  "version": 1
+}

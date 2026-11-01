@@ -1,0 +1,106 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "graphTooltip": 1,
+  "id": null,
+  "panels": [
+    {
+      "id": 1,
+      "gridPos": { "h": 4, "w": 5, "x": 0, "y": 0 },
+      "type": "stat",
+      "title": "Twin Connectivity Status",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"twin_state\") |> filter(fn: (r) => r._field == \"generation_kw\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } } }
+    },
+    {
+      "id": 2,
+      "gridPos": { "h": 4, "w": 5, "x": 5, "y": 0 },
+      "type": "stat",
+      "title": "Synchronization Latency",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"twin_state\") |> filter(fn: (r) => r._field == \"sync_latency_ms\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 50 }, { "color": "red", "value": 200 }] } } }
+    },
+    {
+      "id": 3,
+      "gridPos": { "h": 4, "w": 5, "x": 10, "y": 0 },
+      "type": "stat",
+      "title": "Virtual Generation (Mirror)",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"twin_state\") |> filter(fn: (r) => r._field == \"generation_kw\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "kw", "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] } } }
+    },
+    {
+      "id": 4,
+      "gridPos": { "h": 4, "w": 4, "x": 15, "y": 0 },
+      "type": "stat",
+      "title": "Active Alerts Count",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"twin_state\") |> filter(fn: (r) => r._field == \"active_alerts\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } } }
+    },
+    {
+      "id": 5,
+      "gridPos": { "h": 4, "w": 5, "x": 19, "y": 0 },
+      "type": "stat",
+      "title": "Uptime",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"farm_status\") |> filter(fn: (r) => r._field == \"uptime_seconds\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s", "thresholds": { "mode": "absolute", "steps": [{ "color": "purple", "value": null }] } } }
+    },
+    {
+      "id": 6,
+      "gridPos": { "h": 8, "w": 14, "x": 0, "y": 4 },
+      "type": "timeseries",
+      "title": "Digital Twin Virtual Generation Tracking",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"twin_state\") |> filter(fn: (r) => r._field == \"generation_kw\") |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "kw", "custom": { "lineInterpolation": "smooth" } } }
+    },
+    {
+      "id": 7,
+      "gridPos": { "h": 8, "w": 10, "x": 14, "y": 4 },
+      "type": "timeseries",
+      "title": "Telemetry Sync Latency History",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"twin_state\") |> filter(fn: (r) => r._field == \"sync_latency_ms\") |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms", "custom": { "lineInterpolation": "smooth" } } }
+    }
+  ],
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["floattwin", "digital-twin", "synchronization"],
+  "time": { "from": "now-6h", "to": "now" },
+  "title": "FloatTwin 4.0 - Digital Twin Monitoring",
+  "uid": "floattwin_digital_twin_monitoring",
+  "version": 1
+}

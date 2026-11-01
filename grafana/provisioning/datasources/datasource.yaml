@@ -1,0 +1,17 @@
+# FloatTwin 4.0 - Grafana Datasource Provisioning
+apiVersion: 1
+
+datasources:
+  - name: InfluxDB_FloatTwin
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    isDefault: true
+    jsonData:
+      version: Flux
+      organization: floattwin_org
+      defaultBucket: floattwin_telemetry
+      tlsSkipVerify: true
+    secureJsonData:
+      token: floattwin-super-secret-admin-token-2026
+    editable: true

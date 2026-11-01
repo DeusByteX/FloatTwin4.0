@@ -1,0 +1,106 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "graphTooltip": 1,
+  "id": null,
+  "panels": [
+    {
+      "id": 1,
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "type": "stat",
+      "title": "Solar Irradiance",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"environmental_telemetry\") |> filter(fn: (r) => r._field == \"solar_irradiance\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "wattm2", "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }, { "color": "yellow", "value": 400 }, { "color": "orange", "value": 800 }] } } }
+    },
+    {
+      "id": 2,
+      "gridPos": { "h": 4, "w": 5, "x": 4, "y": 0 },
+      "type": "stat",
+      "title": "Ambient Temperature",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"environmental_telemetry\") |> filter(fn: (r) => r._field == \"ambient_temp\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "celsius", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 40 }] } } }
+    },
+    {
+      "id": 3,
+      "gridPos": { "h": 4, "w": 5, "x": 9, "y": 0 },
+      "type": "stat",
+      "title": "Water Temperature",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"environmental_telemetry\") |> filter(fn: (r) => r._field == \"water_temp\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "celsius", "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }, { "color": "orange", "value": 30 }] } } }
+    },
+    {
+      "id": 4,
+      "gridPos": { "h": 4, "w": 5, "x": 14, "y": 0 },
+      "type": "stat",
+      "title": "Relative Humidity",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"environmental_telemetry\") |> filter(fn: (r) => r._field == \"humidity\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent", "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] } } }
+    },
+    {
+      "id": 5,
+      "gridPos": { "h": 4, "w": 5, "x": 19, "y": 0 },
+      "type": "stat",
+      "title": "Wind Speed",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"environmental_telemetry\") |> filter(fn: (r) => r._field == \"wind_speed\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "velocityms", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 10 }] } } }
+    },
+    {
+      "id": 6,
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "type": "timeseries",
+      "title": "Diurnal Solar Irradiance Profile",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"environmental_telemetry\") |> filter(fn: (r) => r._field == \"solar_irradiance\") |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "wattm2", "custom": { "lineInterpolation": "smooth" } } }
+    },
+    {
+      "id": 7,
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "type": "timeseries",
+      "title": "Reservoir Thermal Dynamics (Ambient vs Water Temperature)",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"environmental_telemetry\") |> filter(fn: (r) => r._field == \"ambient_temp\" or r._field == \"water_temp\") |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "celsius", "custom": { "lineInterpolation": "smooth" } } }
+    }
+  ],
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["floattwin", "environment", "meteorological"],
+  "time": { "from": "now-6h", "to": "now" },
+  "title": "FloatTwin 4.0 - Environmental Monitoring",
+  "uid": "floattwin_environmental_monitoring",
+  "version": 1
+}

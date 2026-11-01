@@ -1,0 +1,119 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "graphTooltip": 1,
+  "id": null,
+  "panels": [
+    {
+      "id": 1,
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "type": "stat",
+      "title": "DC Voltage",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_telemetry\") |> filter(fn: (r) => r._field == \"dc_voltage\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "volt", "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] } } }
+    },
+    {
+      "id": 2,
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "type": "stat",
+      "title": "DC Current",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_telemetry\") |> filter(fn: (r) => r._field == \"dc_current\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "amp", "thresholds": { "mode": "absolute", "steps": [{ "color": "orange", "value": null }] } } }
+    },
+    {
+      "id": 3,
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "type": "stat",
+      "title": "DC Power",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_telemetry\") |> filter(fn: (r) => r._field == \"dc_power\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "kw", "thresholds": { "mode": "absolute", "steps": [{ "color": "yellow", "value": null }] } } }
+    },
+    {
+      "id": 4,
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "type": "stat",
+      "title": "AC Grid Power",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_telemetry\") |> filter(fn: (r) => r._field == \"ac_power\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "kw", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } } }
+    },
+    {
+      "id": 5,
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "type": "stat",
+      "title": "Performance Ratio (PR)",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_telemetry\") |> filter(fn: (r) => r._field == \"pr\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percentunit", "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 0.75 }, { "color": "green", "value": 0.82 }] } } }
+    },
+    {
+      "id": 6,
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "type": "stat",
+      "title": "Power Deficit",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: -5m) |> filter(fn: (r) => r._measurement == \"electrical_telemetry\") |> filter(fn: (r) => r._field == \"power_deficit\") |> last()",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "kw", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5 }, { "color": "red", "value": 15 }] } } }
+    },
+    {
+      "id": 7,
+      "gridPos": { "h": 8, "w": 14, "x": 0, "y": 4 },
+      "type": "timeseries",
+      "title": "Expected vs Observed Array Power Output",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"electrical_telemetry\") |> filter(fn: (r) => r._field == \"dc_power\" or r._field == \"ac_power\" or r._field == \"power_deficit\") |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "kw", "custom": { "lineInterpolation": "smooth" } } }
+    },
+    {
+      "id": 8,
+      "gridPos": { "h": 8, "w": 10, "x": 14, "y": 4 },
+      "type": "timeseries",
+      "title": "Array DC Voltage & Current Profiles",
+      "targets": [
+        {
+          "query": "from(bucket: \"floattwin_telemetry\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"electrical_telemetry\") |> filter(fn: (r) => r._field == \"dc_voltage\" or r._field == \"dc_current\") |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)",
+          "datasource": { "type": "influxdb", "uid": "InfluxDB_FloatTwin" }
+        }
+      ],
+      "fieldConfig": { "defaults": { "custom": { "lineInterpolation": "smooth" } } }
+    }
+  ],
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["floattwin", "electrical", "inverter"],
+  "time": { "from": "now-6h", "to": "now" },
+  "title": "FloatTwin 4.0 - Electrical Monitoring",
+  "uid": "floattwin_electrical_monitoring",
+  "version": 1
+}

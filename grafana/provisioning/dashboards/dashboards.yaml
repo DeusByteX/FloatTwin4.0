@@ -1,0 +1,14 @@
+# FloatTwin 4.0 - Grafana Dashboard Auto-Provisioning
+apiVersion: 1
+
+providers:
+  - name: 'FloatTwin Industrial Monitoring Suite'
+    orgId: 1
+    folder: 'FloatTwin 4.0'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false
