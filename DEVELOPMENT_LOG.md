@@ -2,6 +2,12 @@
 
 ## Chronological Project Execution Record
 
+### 2026-11-01 - Milestone 0.3: MQTT Broker & Protocol Integration
+- **Topic Hierarchy**: Standardized strict namespace `floattwin/farm01/{environment,electrical,status,twin/state,alerts,decision}`.
+- **Message Integrity**: Defined Pydantic models enforcing ISO 8601 timestamps, bounds checking, and strict `source_type="simulated"`.
+- **Publisher/Subscriber**: Implemented `FloatTwinMQTTPublisher` and `FloatTwinMQTTSubscriber` with Paho MQTT v2, QoS levels, and graceful reconnection.
+- **Testing**: Added `test_mqtt.py` unit suite; 21/21 suite tests passed.
+
 ### 2026-11-01 - Milestone 0.2: Solar Simulation Engine
 - **Mathematical Modeling**: Implemented IEC standard PV DC power equations:
   $$P_{DC} = P_{STC} \times \left(\frac{G}{1000}\right) \times [1 + \gamma \times (T_{cell} - 25)]$$

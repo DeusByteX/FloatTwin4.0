@@ -6,8 +6,8 @@
 |---|---|---|---|---|---|
 | **v0.1** | Project Foundation & Architecture | Completed | 5 | 0 | Initialize config, directory layout, logging, test skeleton |
 | **v0.2** | Solar Simulation Engine | Completed | 8 | 0 | Complete mathematical PV model, thermal mechanics, energy integration |
-| **v0.3** | MQTT Broker & Protocol Integration | In Progress | 0 | 0 | Implement schemas, paho MQTT pub/sub, validation |
-| **v0.4** | Node-RED Telemetry Orchestration | Pending | - | - | Create Node-RED flow JSON & pipeline validation |
+| **v0.3** | MQTT Broker & Protocol Integration | Completed | 8 | 0 | Implement schemas, paho MQTT pub/sub, validation |
+| **v0.4** | Node-RED Telemetry Orchestration | In Progress | 0 | 0 | Create Node-RED flow JSON & pipeline validation |
 | **v0.5** | Digital Twin Engine & State Machine | Pending | - | - | Implement synchronized Twin state model, freshness, REST API |
 | **v0.6** | InfluxDB Time-Series Engine | Pending | - | - | InfluxDB client, measurements, queries, retention |
 | **v0.7** | Grafana Industrial Dashboards | Pending | - | - | 5 Grafana dashboards JSON & provisioning files |
@@ -17,6 +17,26 @@
 | **v1.1** | Research & Experimental Validation | Pending | - | - | 10 experimental scenarios, data exports, graphs |
 | **v1.2** | IEEE Research Manuscript | Pending | - | - | LaTeX paper draft, methodology, verified BibTeX |
 | **v1.3** | Final Verification & Delivery | Pending | - | - | Final regression test, user manual, demo runner |
+
+---
+
+### Version 0.3 Summary
+- **Features Implemented**:
+  - Standardized MQTT JSON topic schemas (`mqtt/schemas.py`) with strict validation (bounds checking, ISO 8601 timestamps, source type enforcement).
+  - Resilient MQTT publisher (`mqtt/publisher.py`) with reconnection backoff, QoS routing, and status retain flags.
+  - Telemetry subscriber and dispatcher (`mqtt/subscriber.py`) with dynamic topic routing and error isolation.
+  - Eclipse Mosquitto broker configuration (`config/mosquitto.conf`).
+  - Manual testing instructions for MQTT Box and Mosquitto CLI (`docs/mqtt_testing.md`).
+- **Files Created**:
+  - `mqtt/__init__.py`
+  - `mqtt/schemas.py`
+  - `mqtt/publisher.py`
+  - `mqtt/subscriber.py`
+  - `config/mosquitto.conf`
+  - `docs/mqtt_testing.md`
+  - `tests/unit/test_mqtt.py`
+- **Verification Plan**:
+  - 8 new unit tests in `test_mqtt.py` covering schema validity, bounds rejections, invalid ISO timestamp rejections, efficiency constraints, Twin state models, subscriber routing, and callback execution. All 21/21 suite tests passing.
 
 ---
 
