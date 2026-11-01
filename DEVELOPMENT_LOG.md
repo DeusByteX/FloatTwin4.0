@@ -2,6 +2,12 @@
 
 ## Chronological Project Execution Record
 
+### 2026-11-01 - Milestone 0.9: Machine Learning & Anomaly Detection
+- **Isolation Forest Implementation**: Implemented `IsolationForestAnomalyDetector` utilizing 8 thermodynamic, electrical, and performance features.
+- **Strict Data Hygiene**: Generated independent training and testing datasets using distinct PRNG seeds, avoiding data leakage.
+- **Evaluation Pipeline**: Computed confusion matrix, precision, recall, and F1-score with nighttime generation suppression.
+- **Testing**: Added `test_machine_learning.py` suite; 56/56 suite tests passing.
+
 ### 2026-11-01 - Milestone 0.8: Intelligent Decision & Maintenance Engine
 - **Explainable Diagnostics**: Developed `IntelligentDecisionEngine` evaluating thermodynamic and electrical parameters against physical limits.
 - **Rule Hierarchy**: Implemented strict low-irradiance false positive suppression, thermal overheat detection (>65°C), multi-tier power deficit categorization (15% vs 25%), inverter bridge efficiency degradation (<88%), and transducer calibration auditing.
