@@ -2,6 +2,11 @@
 
 ## Chronological Project Execution Record
 
+### 2026-11-01 - Milestone 1.2: IEEE Research Manuscript & Literature Synthesis
+- **Academic Manuscript**: Authored complete IEEE conference manuscript (`research/manuscript.tex`) detailing the 100 kWp FPV cyber-physical digital twin architecture.
+- **Peer-Reviewed Bibliography**: Compiled verified BibTeX citations (`research/references.bib`) covering FPV thermal dynamics, ISO 23247 DT manufacturing standards, and Isolation Forest anomaly algorithms.
+- **Research Foundations**: Synthesized literature review, research gaps, methodology, and experimental discussions.
+
 ### 2026-11-01 - Milestone 1.1: Research & Experimental Validation
 - **Benchmark Suite**: Executed all 10 experimental scenarios (172,800 telemetry records generated and exported).
 - **Comparative Findings**: Floating PV demonstrated a $+2.25\%$ daily energy gain ($+14.36\ kWh$) over ground reference due to a $5.26^\circ C$ cell temperature cooling offset.

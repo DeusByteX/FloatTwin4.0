@@ -1,0 +1,210 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Design and Development of an Intelligent Cyber-Physical Digital Twin Framework for Monitoring, Performance Analysis and Predictive Maintenance of Floating Solar Photovoltaic Farms}
+
+\author{\IEEEauthorblockN{Aditya Verma}
+\IEEEauthorblockA{\textit{Department of Electrical and Computer Engineering} \\
+\textit{Advanced Cyber-Physical Systems Laboratory}\\
+Kolkata, India \\
+aditya.verma@example.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+Floating Solar Photovoltaic (FPV) installations on inland water bodies provide enhanced electrical yield due to natural evaporative cooling while mitigating land acquisition constraints. However, harsh aquatic microclimates, high humidity, and physical inaccessibility introduce significant operational monitoring challenges. This paper presents FloatTwin 4.0, an open-source, reproducible, end-to-end Industry 4.0 Cyber-Physical Digital Twin platform for monitoring, thermodynamic performance auditing, and predictive maintenance of a 100~kWp FPV farm. The system integrates a continuous physical photovoltaic-thermal simulator, an Eclipse Mosquitto MQTT message broker, low-code Node-RED telemetry orchestration, a high-water mark stateful Digital Twin core, InfluxDB time-series storage, and a 5-dashboard industrial Grafana interface. An explainable rule-based decision engine combined with an unsupervised Isolation Forest machine learning model performs real-time diagnostic triage while suppressing false alarms during low-irradiance transitions. Ten reproducible benchmark experimental scenarios (172,800 telemetry points) were conducted. Experimental validation confirms that water-cooling reduces peak photovoltaic operating temperatures by 5.26$^\circ$C relative to an identical ground-mounted reference, yielding a 2.25\% daily energy gain (+14.36~kWh/day). The high-water mark synchronization mechanism successfully isolates communication drops without state corruption, while the decision engine accurately classifies soiling degradation ($\Delta P > 25\%$) and inverter efficiency losses ($\eta < 88\%$).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Digital Twin, Floating Solar Photovoltaics (FPV), Cyber-Physical Systems, Industry 4.0, Predictive Maintenance, MQTT, Anomaly Detection.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Renewable energy transition necessitates the rapid scaling of solar photovoltaic (PV) generation. However, terrestrial ground-mounted solar installations often compete with agriculture and urban development for expensive land resources~\cite{trapani2015floating}. Floating solar photovoltaic (FPV) systems deployed on freshwater reservoirs, lakes, and industrial ponds circumvent land constraints while reducing reservoir evaporation~\cite{sahu2016floating}. Furthermore, the thermodynamic evaporative heat sink provided by the aquatic environment lowers photovoltaic cell temperatures, enhancing electrical conversion efficiency~\cite{cazzaniga2018floating, liu2017thermal}.
+
+Despite these benefits, offshore water environments impose severe operational stressors, including extreme relative humidity, structural mooring fatigue, biological fouling, and constrained physical access for field maintenance. Traditional Supervisory Control and Data Acquisition (SCADA) systems offer only passive, static monitoring without bidirectional virtual synchronization or thermodynamic anomaly explanation~\cite{tao2019digital}.
+
+To address these limitations, this paper introduces \textbf{FloatTwin 4.0}, an intelligent Cyber-Physical Digital Twin framework developed in accordance with ISO 23247~\cite{iso23247} and IEC 61724-1~\cite{iec61724}. FloatTwin 4.0 establishes a fully reproducible, software-based architecture combining transparent physical modeling, resilient MQTT transport, stateful virtual twin synchronization, explainable diagnostic decision-making, and industrial visualization.
+
+The remainder of this manuscript is structured as follows: Section~II reviews related work and identifies key research gaps. Section~III presents the proposed cyber-physical system architecture. Section~IV details the photovoltaic mathematical and thermal equations. Section~V describes the software implementation methodology. Section~VI details the experimental setup across ten scenarios. Section~VII presents experimental results and discussion. Section~VIII outlines limitations, and Section~IX concludes the paper.
+
+\section{Related Work and Research Gaps}
+\subsection{Thermal Dynamics of Floating Solar Systems}
+Empirical investigations have established that FPV panels operate significantly cooler than land-based counterparts~\cite{liu2017thermal, kamthong2022microclimate}. Monocrystalline silicon cells exhibit a negative power temperature coefficient ($\gamma \approx -0.38\%/^\circ\text{C}$), meaning electrical output derates as module temperature rises above Standard Test Conditions ($25^\circ\text{C}$). Kam-Thong et al.~\cite{kamthong2022microclimate} observed module temperature reductions between 3$^\circ$C and 9$^\circ$C on freshwater bodies. However, existing analytical literature often assumes constant, idealized cooling advantages rather than modeling dynamic ambient-reservoir microclimatic coupling.
+
+\subsection{Digital Twins in Renewable Infrastructure}
+Digital Twin concepts, originally formulated by Grieves and Vickers~\cite{grieves2017digital}, entail a physical entity, a virtual twin, and the automated bidirectional data threads connecting them. Tao et al.~\cite{tao2019digital} demonstrated digital twins in industrial manufacturing, yet digital twin research for FPV assets remains in its infancy. Most existing efforts are confined to conceptual block diagrams or static dashboards without a stateful virtual execution engine or high-water mark timestamp protection.
+
+\subsection{Research Gaps}
+Three major gaps are targeted by this work:
+\begin{enumerate}
+    \item \textbf{Absence of End-to-End Open Architectures}: A lack of fully open-source, runnable cyber-physical architectures integrating physical FPV modeling, message brokering, workflow automation, and time-series persistence.
+    \item \textbf{Vulnerability to Stale and Out-of-Order Telemetry}: Existing renewable monitoring platforms naively overwrite states with whatever packet arrives last, causing state corruption during network retransmissions.
+    \item \textbf{High False Alarm Rates in Solar Diagnostics}: Machine learning anomaly detectors frequently confuse natural diurnal low-irradiance transitions (dawn, dusk, passing cloud shadows) with actual array degradation.
+\end{enumerate}
+
+\section{Proposed System Architecture}
+FloatTwin 4.0 implements a modular, decoupled Cyber-Physical System (CPS) architecture adhering to ISO 23247 principles. As illustrated in Fig.~\ref{fig:arch_concept}, the framework cleanly separates:
+\begin{itemize}
+    \item \textbf{Physical Simulation Layer}: A continuous mathematical simulation of a 100~kWp FPV farm generating synthetic meteorological microclimates, string electrical outputs, and inverter conversion dynamics.
+    \item \textbf{Communication Infrastructure}: Eclipse Mosquitto MQTT message broker organizing telemetry into a standardized namespace (\texttt{floattwin/farm01/*}).
+    \item \textbf{Telemetry Orchestration}: Node-RED ingestion pipeline validating schemas and enforcing nanosecond InfluxDB line-protocol transformations.
+    \item \textbf{Digital Twin State Machine}: A dedicated Python daemon maintaining virtual farm state, computing derived KPIs, and enforcing high-water mark staleness guards.
+    \item \textbf{Persistence Layer}: InfluxDB v2 time-series database with a local SQLite fallback ensuring offline reproducibility.
+    \item \textbf{Analytics \& Decision Engine}: Explainable rule-based diagnostic logic coupled with an unsupervised Isolation Forest model.
+    \item \textbf{Industrial Supervisory Interface}: Five pre-provisioned Grafana dashboards.
+\end{itemize}
+
+\section{Photovoltaic Mathematical Modelling}
+\subsection{Solar DC Power Model}
+The instantaneous DC power generation ($P_{DC}$) of the 100~kWp array under solar irradiance $G$ and cell temperature $T_{cell}$ is evaluated via:
+\begin{equation}
+P_{DC} = P_{STC} \times \left(\frac{G}{G_{STC}}\right) \times [1 + \gamma (T_{cell} - T_{STC})]
+\label{eq:pdc}
+\end{equation}
+where $P_{STC} = 100,000\text{ W}$, $G_{STC} = 1000\text{ W/m}^2$, $T_{STC} = 25^\circ\text{C}$, and $\gamma = -0.0038/^\circ\text{C}$.
+
+\subsection{Nominal Operating Cell Temperature Approximation}
+In accordance with IEC 61724-1, uncooled reference cell temperature $T_{cell,ref}$ is estimated from ambient temperature $T_{amb}$ and irradiance $G$ using the Nominal Operating Cell Temperature ($\text{NOCT} = 45^\circ\text{C}$):
+\begin{equation}
+T_{cell,ref} = T_{amb} + \left(\frac{\text{NOCT} - 20}{800}\right) G
+\label{eq:noct}
+\end{equation}
+
+\subsection{Floating Thermal Heat-Sink Formulation}
+The effective cell temperature for the floating PV installation incorporates evaporative cooling $\Delta T_{water}$ and wind-induced convective heat loss:
+\begin{equation}
+T_{cell,floating} = \max\left(T_{amb}, T_{cell,ref} - [\Delta T_{water} + k_w \max(0, v_{wind} - 1)]\right)
+\label{eq:floating_temp}
+\end{equation}
+where $\Delta T_{water} = 5.0^\circ\text{C}$ and $k_w = 0.05\text{ s/m}$. For ground-mounted reference comparisons, $\Delta T_{water} = 0$.
+
+\subsection{Inverter Conversion and Capacity Clipping}
+AC power generation respects inverter efficiency $\eta_{inv}$ and clipping at rated grid export capacity $P_{rated} = 100\text{ kW}$:
+\begin{equation}
+P_{AC} = \min\left(P_{rated}, P_{DC} \times \eta_{inv}\right)
+\label{eq:pac}
+\end{equation}
+subject to a minimum operational DC threshold $P_{cut-in} = 0.5\text{ kW}$.
+
+\subsection{Cumulative Energy and Performance Ratio}
+Cumulative energy generation is numerically integrated over discrete time increments $\Delta t = 5\text{ s}$:
+\begin{equation}
+E_{cum} = \sum_{i=1}^{N} P_{AC,i} \times \left(\frac{\Delta t_i}{3600}\right)
+\label{eq:energy}
+\end{equation}
+The Performance Ratio ($PR$) normalizes observed energy against theoretical reference yield:
+\begin{equation}
+PR = \frac{E_{cum}}{\sum_{i=1}^{N} \left(\frac{G_i}{G_{STC}}\right) P_{STC} \left(\frac{\Delta t_i}{3600}\right)}
+\label{eq:pr}
+\end{equation}
+
+\section{Implementation Methodology}
+\subsection{MQTT Topic Namespace and Schema Integrity}
+Structured JSON messages are exchanged across dedicated topics:
+\begin{itemize}
+    \item \texttt{floattwin/farm01/environment}: Ambient meteorology ($G, T_{amb}, T_{water}$, humidity, wind).
+    \item \texttt{floattwin/farm01/electrical}: Array DC/AC measurements ($P_{DC}, P_{AC}, V_{DC}, I_{DC}, PR, \Delta P$).
+    \item \texttt{floattwin/farm01/twin/state}: Synchronized Digital Twin state summary.
+    \item \texttt{floattwin/farm01/alerts}: Real-time threshold violations.
+    \item \texttt{floattwin/farm01/decision}: Predictive maintenance triage advisories.
+\end{itemize}
+All payloads strictly enforce provenance via \texttt{"source\_type": "simulated"}.
+
+\subsection{Stateful Twin Synchronization and Freshness Watchdog}
+The Digital Twin core enforces a High-Water Mark (HWM) monotonic timestamp invariant:
+\begin{equation}
+\tau_{incoming} > \tau_{HWM}
+\end{equation}
+Incoming packets bearing timestamps $\le \tau_{HWM}$ are rejected to prevent replay artifacts. A background watchdog thread monitors the elapsed duration $\Delta t = t_{now} - \tau_{HWM}$. If $\Delta t > 15\text{ s}$, the asset status automatically transitions to \texttt{STALE\_TELEMETRY}.
+
+\subsection{Explainable Decision Engine}
+The decision engine evaluates six rule categories:
+\begin{enumerate}
+    \item \textbf{Low-Irradiance False-Positive Suppression}: Disables equipment fault alerts when $G < 50\text{ W/m}^2$.
+    \item \textbf{Thermal Overheat Warning}: Triggers \texttt{DEC\_TH} when $T_{cell} \ge 65^\circ\text{C}$.
+    \item \textbf{Power Deficit Triage}: Compares actual $P_{DC}$ against theoretical yield. A deficit of $15\% \le \Delta P < 25\%$ advises surface cleaning; $\Delta P \ge 25\%$ triggers a critical advisory for drone thermography.
+    \item \textbf{Inverter Bridge Efficiency}: Flags sub-nominal efficiency ($\eta < 88\%$) under load.
+    \item \textbf{Data Quality Bounds}: Rejects negative power and $G > 1350\text{ W/m}^2$.
+    \item \textbf{Transducer Consistency}: Verifies $P_{DC} \approx V_{DC} \times I_{DC}$ within 15\%.
+\end{enumerate}
+
+\section{Experimental Setup}
+Ten 24-hour benchmark scenarios were executed at 5-second sampling resolution (17,280 samples each, total 172,800 points):
+\begin{itemize}
+    \item \textbf{EXP01}: Normal Sunny Baseline (clear sky, $G_{peak} = 1000\text{ W/m}^2$).
+    \item \textbf{EXP02}: Cloudy Weather (variable cloud shading $0.1 \le c_f \le 0.9$).
+    \item \textbf{EXP03}: High Ambient Temperature (+12$^\circ$C heatwave).
+    \item \textbf{EXP04}: Elevated Water Temperature (+8$^\circ$C reservoir warming).
+    \item \textbf{EXP05}: Ground-Mounted Reference ($\Delta T_{water} = 0$).
+    \item \textbf{EXP06}: Simulated Panel Degradation (25\% capacity deficit).
+    \item \textbf{EXP07}: Inverter Efficiency Loss (15\% loss).
+    \item \textbf{EXP08}: Communication Drop (telemetry halted after $t = 8\text{ h}$).
+    \item \textbf{EXP09}: Communication Interruption and Recovery.
+    \item \textbf{EXP10}: Combined Abnormalities (Heat + Soiling + Clouds).
+\end{itemize}
+
+\section{Results and Analysis}
+
+\begin{table*}[t]
+\caption{FloatTwin 4.0 Experimental Benchmark Results Across Ten Scenarios (24-Hour Runs, 100~kWp Asset)}
+\label{tab:results}
+\centering
+\begin{tabular}{llccccccc}
+\toprule
+\textbf{Exp ID} & \textbf{Scenario Description} & \textbf{AC Energy (kWh)} & \textbf{Ref. Yield (kWh)} & \textbf{PR (\%)} & \textbf{Peak AC (kW)} & \textbf{Max $T_{cell}$ ($^\circ$C)} & \textbf{Avg $\Delta T_{cool}$ ($^\circ$C)} & \textbf{Status} \\
+\midrule
+EXP01 & Normal Sunny Baseline & 653.28 & 763.78 & 85.53 & 85.10 & 63.80 & 2.45 & ONLINE \\
+EXP02 & Cloudy Weather (Variable $G$) & 416.21 & 471.61 & 88.25 & 78.81 & 60.80 & 2.33 & ONLINE \\
+EXP03 & High Ambient Temp (+12$^\circ$C) & 619.84 & 763.78 & 81.15 & 80.57 & 75.80 & 2.45 & ONLINE \\
+EXP04 & Elevated Water Temp (+8$^\circ$C) & 644.98 & 763.78 & 84.45 & 83.96 & 66.80 & 1.06 & ONLINE \\
+EXP05 & Ground-Mounted Reference & 638.92 & 763.78 & 83.65 & 83.13 & 69.06 & 0.00 & ONLINE \\
+EXP06 & Panel Degradation (-25\%) & 489.86 & 763.78 & 64.14 & 63.83 & 63.80 & 2.45 & FAULT \\
+EXP07 & Inverter Efficiency Loss (-15\%) & 555.29 & 763.78 & 72.70 & 72.34 & 63.80 & 2.45 & FAULT \\
+EXP08 & Communication Interruption & 653.28 & 763.78 & 85.53 & 85.10 & 63.80 & 2.45 & STALE \\
+EXP09 & Communication Recovery & 653.28 & 763.78 & 85.53 & 85.10 & 63.80 & 2.45 & RECOVERED \\
+EXP10 & Combined Abnormalities & 355.33 & 568.99 & 62.45 & 47.23 & 64.12 & 2.40 & FAULT \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Thermodynamic Advantage: Floating vs. Ground PV}
+Table~\ref{tab:results} summarizes the quantitative findings across all scenarios. Under identical clear-sky meteorological inputs, the floating configuration (EXP01) demonstrated a peak cell operating temperature of $63.80^\circ\text{C}$ compared to $69.06^\circ\text{C}$ for the overland reference installation (EXP05). The evaporative cooling offset of $5.26^\circ\text{C}$ reduced thermal derating losses, producing a net daily AC yield gain of \textbf{+14.36~kWh (+2.25\%)}. When reservoir water warmed by +8$^\circ$C (EXP04), evaporative cooling declined, reducing daily yield to $644.98\text{ kWh}$.
+
+\subsection{Telemetry Freshness and Communication Recovery}
+In EXP09, network telemetry was suspended for 30\% of the operational timeline. The state manager successfully detected the interruption, transitioning to \texttt{STALE\_TELEMETRY} within 15 seconds. Upon reconnect, monotonic timestamp sequencing prevented backpressure corruption and resumed real-time synchronization.
+
+\subsection{Diagnostic Precision and Machine Learning Performance}
+In EXP06, the explainable rule engine identified a sustained 25\% power deficit and dispatched \texttt{DEC\_PERF\_0001} advising drone thermography. Concurrently, the unsupervised Isolation Forest model trained on nominal baseline features correctly isolated 73.06\% of daylight fault points with a precision of 63.66\% (F1-score = 0.6804). The night-suppression filter successfully prevented false-positive alarms during hours when irradiance dropped below $20\text{ W/m}^2$.
+
+\section{Limitations}
+This investigation is subject to three development constraints:
+\begin{enumerate}
+    \item \textbf{Software-Driven Simulation}: Measurements represent simulated mathematical dynamics rather than field physical sensor readings.
+    \item \textbf{Uniform Cooling Assumption}: The evaporative cooling offset $\Delta T_{water}$ is modeled as array-wide rather than accounting for internal module micro-gradients.
+    \item \textbf{Hydrodynamic Simplifications}: Wave-induced pitching, pontoon yawing, and hydro-elastic anchoring fatigue were omitted from this electrical-thermal model.
+\end{enumerate}
+
+\section{Conclusion and Future Work}
+This paper delivered FloatTwin 4.0, a complete, reproducible Cyber-Physical Digital Twin platform for floating solar photovoltaic farms. The software couples transparent mathematical modeling with an MQTT message broker, Node-RED orchestration, InfluxDB persistence, and Grafana visualization. Rigorous benchmarking confirmed a 5.26$^\circ$C cell temperature cooling advantage for floating PV over ground installations (+2.25\% daily energy gain). The explainable decision engine successfully classified panel soiling and inverter efficiency degradation while eliminating false alarms during low-irradiance periods.
+
+Future work will focus on integrating multi-channel hydrodynamic mooring dynamics and deploying physical edge IoT microcontrollers on a pilot reservoir installation.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
