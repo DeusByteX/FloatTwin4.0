@@ -11,12 +11,29 @@
 | **v0.5** | Digital Twin Engine & State Machine | Completed | 6 | 0 | Implement synchronized Twin state model, freshness, REST API |
 | **v0.6** | InfluxDB Time-Series Engine | Completed | 5 | 0 | InfluxDB client, measurements, queries, retention |
 | **v0.7** | Grafana Industrial Dashboards | Completed | 7 | 0 | 5 Grafana dashboards JSON & provisioning files |
-| **v0.8** | Intelligent Decision & Maintenance Engine | In Progress | 0 | 0 | Explainable rule engine, alerts, recommended actions |
-| **v0.9** | Machine Learning Anomaly Detection | Pending | - | - | Isolation Forest, evaluation metrics (F1/Precision/Recall) |
+| **v0.8** | Intelligent Decision & Maintenance Engine | Completed | 6 | 0 | Explainable rule engine, alerts, recommended actions |
+| **v0.9** | Machine Learning Anomaly Detection | In Progress | 0 | 0 | Isolation Forest, evaluation metrics (F1/Precision/Recall) |
 | **v1.0** | Complete Integrated System & Docker | Pending | - | - | Docker Compose, end-to-end integration, health checks |
 | **v1.1** | Research & Experimental Validation | Pending | - | - | 10 experimental scenarios, data exports, graphs |
 | **v1.2** | IEEE Research Manuscript | Pending | - | - | LaTeX paper draft, methodology, verified BibTeX |
 | **v1.3** | Final Verification & Delivery | Pending | - | - | Final regression test, user manual, demo runner |
+
+---
+
+### Version 0.8 Summary
+- **Features Implemented**:
+  - Physics-informed explainable decision engine (`analytics/decision_engine.py`) with strict rules distinguishing weather phenomena from equipment faults.
+  - False-positive suppression: low irradiance / night conditions suppress false equipment alarms.
+  - Thermal overheating diagnostic: triggers pontoon inspection when cell temperature exceeds 65°C.
+  - Multi-tier power deficit diagnostic: classifies deficits into moderate soiling (cleaning recommendation) vs critical degradation (drone thermography recommendation).
+  - Inverter efficiency diagnostic: flags sub-nominal conversion efficiency under active load.
+  - Data quality and transducer inconsistency validation (V*I vs P_DC checks).
+- **Files Created**:
+  - `analytics/__init__.py`
+  - `analytics/decision_engine.py`
+  - `tests/unit/test_decision_engine.py`
+- **Verification Plan**:
+  - 6 new unit tests in `test_decision_engine.py` verifying low irradiance suppression, thermal overheat detection, multi-tier power deficit decisions, inverter efficiency loss alerts, data quality bounds, and transducer inconsistency detection. All 50/50 suite tests passing.
 
 ---
 

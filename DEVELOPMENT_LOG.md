@@ -2,6 +2,11 @@
 
 ## Chronological Project Execution Record
 
+### 2026-11-01 - Milestone 0.8: Intelligent Decision & Maintenance Engine
+- **Explainable Diagnostics**: Developed `IntelligentDecisionEngine` evaluating thermodynamic and electrical parameters against physical limits.
+- **Rule Hierarchy**: Implemented strict low-irradiance false positive suppression, thermal overheat detection (>65°C), multi-tier power deficit categorization (15% vs 25%), inverter bridge efficiency degradation (<88%), and transducer calibration auditing.
+- **Testing**: Added `test_decision_engine.py` suite; 50/50 suite tests passing.
+
 ### 2026-11-01 - Milestone 0.7: Industrial Grafana Dashboards
 - **Dashboard Suite**: Developed 5 production dashboards covering Overview, Environmental, Electrical, Digital Twin Diagnostics, and Predictive Maintenance.
 - **Auto-Provisioning**: Created InfluxDB Flux data source configuration and auto-import provider manifests.
