@@ -8,8 +8,8 @@
 | **v0.2** | Solar Simulation Engine | Completed | 8 | 0 | Complete mathematical PV model, thermal mechanics, energy integration |
 | **v0.3** | MQTT Broker & Protocol Integration | Completed | 8 | 0 | Implement schemas, paho MQTT pub/sub, validation |
 | **v0.4** | Node-RED Telemetry Orchestration | Completed | 5 | 0 | Create Node-RED flow JSON & pipeline validation |
-| **v0.5** | Digital Twin Engine & State Machine | In Progress | 0 | 0 | Implement synchronized Twin state model, freshness, REST API |
-| **v0.6** | InfluxDB Time-Series Engine | Pending | - | - | InfluxDB client, measurements, queries, retention |
+| **v0.5** | Digital Twin Engine & State Machine | Completed | 6 | 0 | Implement synchronized Twin state model, freshness, REST API |
+| **v0.6** | InfluxDB Time-Series Engine | In Progress | 0 | 0 | InfluxDB client, measurements, queries, retention |
 | **v0.7** | Grafana Industrial Dashboards | Pending | - | - | 5 Grafana dashboards JSON & provisioning files |
 | **v0.8** | Intelligent Decision & Maintenance Engine | Pending | - | - | Explainable rule engine, alerts, recommended actions |
 | **v0.9** | Machine Learning Anomaly Detection | Pending | - | - | Isolation Forest, evaluation metrics (F1/Precision/Recall) |
@@ -17,6 +17,25 @@
 | **v1.1** | Research & Experimental Validation | Pending | - | - | 10 experimental scenarios, data exports, graphs |
 | **v1.2** | IEEE Research Manuscript | Pending | - | - | LaTeX paper draft, methodology, verified BibTeX |
 | **v1.3** | Final Verification & Delivery | Pending | - | - | Final regression test, user manual, demo runner |
+
+---
+
+### Version 0.5 Summary
+- **Features Implemented**:
+  - Stateful Cyber-Physical Digital Twin state representation (`digital_twin/twin_model.py`) maintaining asset identity, thermal offsets, performance ratios, and active alerts.
+  - State machine and freshness manager (`digital_twin/state_manager.py`) with high-water mark timestamp guard rejecting out-of-order stale telemetry and tracking transitions.
+  - Background freshness watchdog triggering `STALE_TELEMETRY` when communications stall.
+  - Bi-directional synchronizer service (`digital_twin/synchronization.py`) subscribing to farm telemetry and re-broadcasting synchronized virtual state (`floattwin/farm01/twin/state`).
+  - Read-only FastAPI diagnostic interface (`digital_twin/api.py`) exposing `/health`, `/state`, `/metrics`, and `/diagnostics`.
+- **Files Created**:
+  - `digital_twin/__init__.py`
+  - `digital_twin/twin_model.py`
+  - `digital_twin/state_manager.py`
+  - `digital_twin/synchronization.py`
+  - `digital_twin/api.py`
+  - `tests/unit/test_digital_twin.py`
+- **Verification Plan**:
+  - 6 new unit tests in `test_digital_twin.py` testing live state updates, high-water mark stale rejections, staleness timeout watchdog, reconnection online recovery, alert/fault handling, and FastAPI endpoint serialization. All 32/32 suite tests passing.
 
 ---
 

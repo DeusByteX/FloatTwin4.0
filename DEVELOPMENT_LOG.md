@@ -2,6 +2,12 @@
 
 ## Chronological Project Execution Record
 
+### 2026-11-01 - Milestone 0.5: Digital Twin Engine & State Machine
+- **Stateful Virtual Twin**: Implemented `DigitalTwinState` tracking current virtual state, telemetry age, derived KPIs, and high-water mark timestamp guards to prevent out-of-order replay bugs.
+- **Freshness Watchdog**: Implemented periodic staleness detector transitioning the twin from `ONLINE` to `STALE_TELEMETRY` if no data arrives within the configured threshold (15s).
+- **Diagnostics API**: Implemented FastAPI endpoints `/health`, `/state`, `/metrics`, and `/diagnostics`. Added `httpx` dependency to requirements.
+- **Testing**: Added `test_digital_twin.py` suite; 32/32 suite tests passing.
+
 ### 2026-11-01 - Milestone 0.4: Node-RED Integration & Flow Orchestration
 - **Production Flows**: Built `node_red/flows.json` with MQTT In, JSON parsing, payload validation, topic switch routing, InfluxDB line-protocol generation, and HTTP POST writing.
 - **Resilience**: Integrated global Catch error handling and quarantine debug nodes.
