@@ -54,11 +54,23 @@ class InverterModel:
         self,
         dc_power_kw: float,
         efficiency_degradation: float = 1.0,
+        is_tripped: bool = False,
     ) -> InverterOutputState:
         """
-        Converts DC input power to AC grid power respecting minimum threshold
-        and maximum capacity clipping.
+        Converts DC input power to AC grid power respecting minimum threshold,
+        inverter trip states, and maximum capacity clipping.
         """
+        if is_tripped:
+            return InverterOutputState(
+                inverter_id=self.config.inverter_id,
+                dc_input_power_kw=round(dc_power_kw, 3),
+                ac_output_power_kw=0.0,
+                efficiency=0.0,
+                is_clipping=False,
+                is_operating=False,
+                clipped_power_kw=0.0,
+            )
+
         if dc_power_kw < self.config.min_operational_dc_kw:
             return InverterOutputState(
                 inverter_id=self.config.inverter_id,

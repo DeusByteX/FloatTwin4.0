@@ -42,6 +42,7 @@ class FloatTwinIntegratedApplication:
         enable_mqtt: bool = True,
         enable_api: bool = True,
         api_port: int = 8000,
+        keep_alive: bool = False,
     ):
         self.sim_config = load_simulation_config()
         self.mqtt_config = load_mqtt_config()
@@ -59,6 +60,7 @@ class FloatTwinIntegratedApplication:
         self.enable_mqtt = enable_mqtt
         self.enable_api = enable_api
         self.api_port = api_port
+        self.keep_alive = keep_alive
 
         # Subsystems
         self.simulator = FloatTwinSimulator(
@@ -174,6 +176,10 @@ class FloatTwinIntegratedApplication:
             logger.info(
                 f"Twin Final State -> Status: {st['twin_status']}, Energy: {st['cumulative_energy_kwh']} kWh, Active Alerts: {st['active_alerts']}"
             )
+            if self.keep_alive and self.enable_api:
+                logger.info(f"Interactive Web Frontend is live at http://127.0.0.1:{self.api_port}/ (Press Ctrl+C to stop)")
+                while self._is_running:
+                    time.sleep(1)
             return records
         except KeyboardInterrupt:
             logger.info("User requested shutdown.")
@@ -195,6 +201,7 @@ def main():
     parser.add_argument("--no-mqtt", action="store_true", help="Disable external MQTT publishing")
     parser.add_argument("--no-api", action="store_true", help="Disable REST diagnostics API")
     parser.add_argument("--port", type=int, default=8000, help="REST API port")
+    parser.add_argument("--server", action="store_true", help="Keep web server alive for interactive browser usage")
 
     args = parser.parse_args()
 
@@ -204,6 +211,7 @@ def main():
         enable_mqtt=not args.no_mqtt,
         enable_api=not args.no_api,
         api_port=args.port,
+        keep_alive=args.server,
     )
     app_instance.run()
 
