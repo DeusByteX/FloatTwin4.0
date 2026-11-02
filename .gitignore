@@ -9,3 +9,7 @@ htmlcov/
 *.log
 experiments/results/raw_*.csv
 .env
+node_modules/
+mqtt/node_modules/
+node_red/.config.*
+node_red/.sessions.json
