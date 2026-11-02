@@ -1214,6 +1214,10 @@
     let workerMeshes = []; // Array of 3D worker figures
     let inspectionDroneMesh = null; // Aerial thermal drone
     let miniDirLight, fullDirLight;
+    let miniMoonLight, fullMoonLight;
+    let miniSunMesh, fullSunMesh;
+    let miniMoonMesh, fullMoonMesh;
+    let hemiMini, hemiFull;
     let waterMeshMini, waterMeshFull;
     let starFieldMini, starFieldFull;
     let rainParticlesMini, rainParticlesFull;
@@ -1500,6 +1504,212 @@
       texture.wrapS = THREE.ClampToEdgeWrapping;
       texture.wrapT = THREE.ClampToEdgeWrapping;
       return texture;
+    }
+
+    // --- 3D Celestial Models: Photorealistic Sun & Moon ---
+    function create3DSun() {
+      const sunGroup = new THREE.Group();
+      sunGroup.name = 'CelestialSun';
+
+      // 1. Incandescent Solar Core (Blinding golden white-hot emitter)
+      const coreGeo = new THREE.SphereGeometry(8.5, 32, 32);
+      const coreMat = new THREE.MeshBasicMaterial({ color: 0xfffdf0 });
+      const core = new THREE.Mesh(coreGeo, coreMat);
+      sunGroup.add(core);
+
+      // 2. Photosphere Inner Glow Shell
+      const photoGeo = new THREE.SphereGeometry(13.0, 32, 32);
+      const photoMat = new THREE.MeshBasicMaterial({
+        color: 0xfbbf24,
+        transparent: true,
+        opacity: 0.55,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending
+      });
+      const photo = new THREE.Mesh(photoGeo, photoMat);
+      sunGroup.add(photo);
+
+      // 3. Chromosphere / Solar Flare Disk
+      const flareGeo = new THREE.RingGeometry(8.5, 34.0, 48);
+      const flareMat = new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.42,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending
+      });
+      const flare = new THREE.Mesh(flareGeo, flareMat);
+      sunGroup.add(flare);
+
+      // 4. Outer Corona Halo (Diffused atmospheric solar glow)
+      const coronaGeo = new THREE.RingGeometry(22.0, 65.0, 48);
+      const coronaMat = new THREE.MeshBasicMaterial({
+        color: 0xd97706,
+        transparent: true,
+        opacity: 0.22,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending
+      });
+      const corona = new THREE.Mesh(coronaGeo, coronaMat);
+      sunGroup.add(corona);
+
+      // 5. Anamorphic Glare Diffraction Spikes
+      const spikeMat = new THREE.MeshBasicMaterial({
+        color: 0xffedd5,
+        transparent: true,
+        opacity: 0.35,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending
+      });
+      const spikeH = new THREE.Mesh(new THREE.PlaneGeometry(100, 3.6), spikeMat);
+      const spikeV = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 100), spikeMat);
+      const spikeD1 = new THREE.Mesh(new THREE.PlaneGeometry(60, 2.2), spikeMat);
+      spikeD1.rotation.z = Math.PI / 4;
+      const spikeD2 = new THREE.Mesh(new THREE.PlaneGeometry(60, 2.2), spikeMat);
+      spikeD2.rotation.z = -Math.PI / 4;
+      sunGroup.add(spikeH);
+      sunGroup.add(spikeV);
+      sunGroup.add(spikeD1);
+      sunGroup.add(spikeD2);
+
+      return sunGroup;
+    }
+
+    function createMoonTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      // Base Lunar Regolith Gradient (soft pearlescent silver/slate)
+      const baseGrad = ctx.createLinearGradient(0, 0, 512, 256);
+      baseGrad.addColorStop(0.0, '#cbd5e1');
+      baseGrad.addColorStop(0.5, '#e2e8f0');
+      baseGrad.addColorStop(1.0, '#94a3b8');
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(0, 0, 512, 256);
+
+      // Procedural Lunar Maria (Dark basalt volcanic plains)
+      const mariaPatches = [
+        { x: 170, y: 95, rx: 55, ry: 45, rot: 0.2, col: 'rgba(30, 41, 59, 0.65)' },
+        { x: 220, y: 75, rx: 42, ry: 35, rot: -0.1, col: 'rgba(51, 65, 85, 0.6)' },
+        { x: 275, y: 90, rx: 36, ry: 30, rot: 0.3, col: 'rgba(30, 41, 59, 0.58)' },
+        { x: 295, y: 130, rx: 44, ry: 32, rot: -0.2, col: 'rgba(15, 23, 42, 0.62)' },
+        { x: 140, y: 140, rx: 40, ry: 38, rot: 0.1, col: 'rgba(51, 65, 85, 0.55)' },
+        { x: 330, y: 110, rx: 25, ry: 22, rot: 0.0, col: 'rgba(30, 41, 59, 0.5)' }
+      ];
+
+      mariaPatches.forEach(m => {
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.rot);
+        const grad = ctx.createRadialGradient(0, 0, 5, 0, 0, Math.max(m.rx, m.ry));
+        grad.addColorStop(0, m.col);
+        grad.addColorStop(0.7, m.col);
+        grad.addColorStop(1, 'rgba(148, 163, 184, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, m.rx, m.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Famous Impact Craters with Bright Radial Ejecta Rays (Tycho, Copernicus, Kepler)
+      const craters = [
+        { x: 215, y: 195, r: 8, name: 'Tycho' },
+        { x: 185, y: 110, r: 6, name: 'Copernicus' },
+        { x: 145, y: 105, r: 5, name: 'Kepler' }
+      ];
+
+      craters.forEach(cr => {
+        // Ejecta Rays
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 1.2;
+        for (let a = 0; a < 16; a++) {
+          const angle = (a / 16) * Math.PI * 2;
+          const rayLen = 25 + Math.sin(a * 4.2) * 20;
+          ctx.beginPath();
+          ctx.moveTo(cr.x, cr.y);
+          ctx.lineTo(cr.x + Math.cos(angle) * rayLen, cr.y + Math.sin(angle) * rayLen);
+          ctx.stroke();
+        }
+
+        // Crater Rim (bright highlight on top-left, shadow on bottom-right)
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cr.x - 1, cr.y - 1, cr.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(cr.x + 1, cr.y + 1, cr.r * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Scatter 65 minor micro-craters
+      for (let i = 0; i < 65; i++) {
+        const x = (i * 47) % 512;
+        const y = (i * 31) % 256;
+        const r = 1.5 + (i % 3);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.4)';
+        ctx.beginPath();
+        ctx.arc(x + 0.6, y + 0.6, r * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.ClampToEdgeWrapping;
+      return texture;
+    }
+
+    function create3DMoon() {
+      const moonGroup = new THREE.Group();
+      moonGroup.name = 'CelestialMoon';
+
+      // 1. Detailed Lunar Surface Sphere
+      const moonTex = createMoonTexture();
+      const moonGeo = new THREE.SphereGeometry(7.5, 32, 32);
+      const moonMat = new THREE.MeshStandardMaterial({
+        map: moonTex,
+        roughness: 0.88,
+        metalness: 0.05,
+        emissive: 0x334155,
+        emissiveIntensity: 0.45
+      });
+      const moonMesh = new THREE.Mesh(moonGeo, moonMat);
+      moonGroup.add(moonMesh);
+      moonGroup.moonSurface = moonMesh;
+
+      // 2. Soft Atmospheric Pale-Blue Halo Glow
+      const haloGeo = new THREE.SphereGeometry(10.8, 32, 32);
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: 0x93c5fd,
+        transparent: true,
+        opacity: 0.32,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending
+      });
+      const halo = new THREE.Mesh(haloGeo, haloMat);
+      moonGroup.add(halo);
+
+      // 3. Outer Lunar Glow Shell
+      const outerHaloGeo = new THREE.SphereGeometry(16.5, 32, 32);
+      const outerHaloMat = new THREE.MeshBasicMaterial({
+        color: 0x60a5fa,
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending
+      });
+      const outerHalo = new THREE.Mesh(outerHaloGeo, outerHaloMat);
+      moonGroup.add(outerHalo);
+
+      return moonGroup;
     }
 
     // Atmospheric Rayleigh Sky Dome (Canvas Texture - 100% WebGL Safe)
@@ -2526,7 +2736,7 @@
           platGroup.add(cable);
         });
 
-        scene.add(platGroup);
+        resGroup.add(platGroup);
         platformObjects.push({ group: platGroup, phase: pInfo.phase });
       });
 
@@ -2535,22 +2745,22 @@
       // Bridge between Plat A and Plat B
       const bridgeAB = new THREE.Mesh(new THREE.BoxGeometry(16, 0.3, 2), walkwayMat);
       bridgeAB.position.set(0, 0, -15);
-      scene.add(bridgeAB);
+      resGroup.add(bridgeAB);
       // Bridge between Plat C and Plat D
       const bridgeCD = new THREE.Mesh(new THREE.BoxGeometry(16, 0.3, 2), walkwayMat);
       bridgeCD.position.set(0, 0, 15);
-      scene.add(bridgeCD);
+      resGroup.add(bridgeCD);
       // North-South Central Spine Walkway
       const bridgeNS = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.3, 32), walkwayMat);
       bridgeNS.position.set(0, 0, 0);
-      scene.add(bridgeNS);
+      resGroup.add(bridgeNS);
 
       // Yellow Safety Railings
       [-0.9, 0.9].forEach(rx => {
         const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 32), railingMat);
         rail.rotation.x = Math.PI / 2;
         rail.position.set(rx, 0.8, 0);
-        scene.add(rail);
+        resGroup.add(rail);
       });
 
       // 7. Central Inverter Station (INV_001)
@@ -2559,21 +2769,21 @@
       const invMesh = new THREE.Mesh(invGeo, invMat);
       invMesh.position.set(0, 1.4, 0);
       invMesh.userData = { assetId: 'INV_001', type: 'INVERTER' };
-      scene.add(invMesh);
+      resGroup.add(invMesh);
 
       // Inverter Status LED Beacon
       const ledGeo = new THREE.SphereGeometry(0.18, 12, 12);
       const ledMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
       const invLed = new THREE.Mesh(ledGeo, ledMat);
       invLed.position.set(0, 2.9, 0);
-      scene.add(invLed);
+      resGroup.add(invLed);
 
       // 8. Meteorological Weather Mast with Animated Spinning Cup Anemometer
       const poleGeo = new THREE.CylinderGeometry(0.12, 0.12, 7);
       const poleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8 });
       const pole = new THREE.Mesh(poleGeo, poleMat);
       pole.position.set(0, 3.5, 4.5);
-      scene.add(pole);
+      resGroup.add(pole);
 
       // Anemometer 3-cup rotor group
       const anemometerGroup = new THREE.Group();
@@ -2596,7 +2806,7 @@
         anemometerGroup.add(cup);
       }
 
-      scene.add(anemometerGroup);
+      resGroup.add(anemometerGroup);
       anemometerRotators.push(anemometerGroup);
 
       return { water, starField, rainParticles };
@@ -2634,11 +2844,19 @@
         miniControls.target.set(10, 0, -8);
 
         // Outdoor Natural Hemisphere Light (Sky ambient + Grass earth bounce)
-        const hemiMini = new THREE.HemisphereLight(0xe0f2fe, 0x3d4f26, 0.75);
+        hemiMini = new THREE.HemisphereLight(0xe0f2fe, 0x3d4f26, 0.75);
         miniScene.add(hemiMini);
         miniDirLight = new THREE.DirectionalLight(0xffedd5, 1.35);
         miniDirLight.position.set(65, 95, 45);
         miniScene.add(miniDirLight);
+
+        // 3D Celestial Sun & Moon for Mini Viewport
+        miniSunMesh = create3DSun();
+        miniScene.add(miniSunMesh);
+        miniMoonMesh = create3DMoon();
+        miniScene.add(miniMoonMesh);
+        miniMoonLight = new THREE.DirectionalLight(0xa5b4fc, 0.4);
+        miniScene.add(miniMoonLight);
 
         const resMini = buildSolarFarm3D(miniScene, false);
         waterMeshMini = resMini.water;
@@ -2675,7 +2893,7 @@
         fullControls.target.set(12, 0, -10);
 
         // Natural Outdoor Atmosphere Lighting
-        const hemiFull = new THREE.HemisphereLight(0xe0f2fe, 0x3d4f26, 0.82);
+        hemiFull = new THREE.HemisphereLight(0xe0f2fe, 0x3d4f26, 0.82);
         fullScene.add(hemiFull);
         fullDirLight = new THREE.DirectionalLight(0xffedd5, 1.48);
         fullDirLight.position.set(65, 95, 45);
@@ -2690,6 +2908,17 @@
         fullDirLight.shadow.camera.bottom = -150;
         fullDirLight.shadow.bias = -0.0002;
         fullScene.add(fullDirLight);
+
+        // 3D Celestial Sun & Moon for Full Viewport
+        fullSunMesh = create3DSun();
+        fullScene.add(fullSunMesh);
+        fullMoonMesh = create3DMoon();
+        fullScene.add(fullMoonMesh);
+        fullMoonLight = new THREE.DirectionalLight(0xa5b4fc, 0.45);
+        fullMoonLight.castShadow = true;
+        fullMoonLight.shadow.mapSize.width = 1024;
+        fullMoonLight.shadow.mapSize.height = 1024;
+        fullScene.add(fullMoonLight);
 
         const resFull = buildSolarFarm3D(fullScene, true);
         waterMeshFull = resFull.water;
@@ -2868,56 +3097,146 @@
         truckBeaconMesh.material.color.setHex((Math.sin(elapsed * 8) > 0) ? 0xf59e0b : 0x78350f);
       }
 
-      // 3. Astronomical Solar Path & Sky Atmosphere Transition
+      // 3. Astronomical Solar & Lunar Path + Dynamic Diurnal Atmosphere
       const solarAngle = ((currentTimeOfDay - 6.0) / 12.0) * Math.PI;
       const isDay = currentTimeOfDay >= 5.5 && currentTimeOfDay <= 18.5;
-      const sunX = Math.cos(solarAngle) * 85;
-      const sunY = isDay ? Math.max(2, Math.sin(solarAngle) * 95) : -20;
-      const sunZ = Math.sin(solarAngle * 0.4) * 45;
+      const celestialR = 240;
 
-      if (miniDirLight) miniDirLight.position.set(sunX, sunY, sunZ);
-      if (fullDirLight) fullDirLight.position.set(sunX, sunY, sunZ);
+      // Sun Celestial Trajectory
+      const sunX = Math.cos(solarAngle) * celestialR;
+      const sunY = Math.sin(solarAngle) * (celestialR * 0.95);
+      const sunZ = Math.sin(solarAngle * 0.35) * (celestialR * 0.45);
+
+      // Moon Celestial Trajectory (Opposite Celestial Orbit)
+      const moonAngle = solarAngle + Math.PI;
+      const moonX = Math.cos(moonAngle) * celestialR;
+      const moonY = Math.sin(moonAngle) * (celestialR * 0.95);
+      const moonZ = Math.sin(moonAngle * 0.35) * (celestialR * 0.45);
+
+      if (miniDirLight) miniDirLight.position.set(sunX, Math.max(10, sunY), sunZ);
+      if (fullDirLight) fullDirLight.position.set(sunX, Math.max(10, sunY), sunZ);
+
+      // Sun 3D Model Dynamic Visibility & Camera Orientation
+      if (miniSunMesh) {
+        if (sunY > -15) {
+          miniSunMesh.visible = true;
+          miniSunMesh.position.set(sunX, sunY, sunZ);
+          if (miniCamera) miniSunMesh.lookAt(miniCamera.position);
+        } else {
+          miniSunMesh.visible = false;
+        }
+      }
+      if (fullSunMesh) {
+        if (sunY > -15) {
+          fullSunMesh.visible = true;
+          fullSunMesh.position.set(sunX, sunY, sunZ);
+          if (fullCamera) fullSunMesh.lookAt(fullCamera.position);
+        } else {
+          fullSunMesh.visible = false;
+        }
+      }
+
+      // Moon 3D Model Dynamic Visibility, Axial Rotation & Camera Billboard
+      if (miniMoonMesh) {
+        if (moonY > -15) {
+          miniMoonMesh.visible = true;
+          miniMoonMesh.position.set(moonX, moonY, moonZ);
+          if (miniMoonMesh.moonSurface) miniMoonMesh.moonSurface.rotation.y = elapsed * 0.02;
+          if (miniCamera) miniMoonMesh.lookAt(miniCamera.position);
+        } else {
+          miniMoonMesh.visible = false;
+        }
+      }
+      if (fullMoonMesh) {
+        if (moonY > -15) {
+          fullMoonMesh.visible = true;
+          fullMoonMesh.position.set(moonX, moonY, moonZ);
+          if (fullMoonMesh.moonSurface) fullMoonMesh.moonSurface.rotation.y = elapsed * 0.02;
+          if (fullCamera) fullMoonMesh.lookAt(fullCamera.position);
+        } else {
+          fullMoonMesh.visible = false;
+        }
+      }
+
+      // Moon Directional Illuminator
+      if (miniMoonLight) {
+        miniMoonLight.position.set(moonX, Math.max(15, moonY), moonZ);
+        miniMoonLight.intensity = (moonY > 0) ? Math.min(0.42, (moonY / celestialR) * 0.52) : 0.0;
+      }
+      if (fullMoonLight) {
+        fullMoonLight.position.set(moonX, Math.max(15, moonY), moonZ);
+        fullMoonLight.intensity = (moonY > 0) ? Math.min(0.45, (moonY / celestialR) * 0.55) : 0.0;
+      }
 
       // Sky Background & Lighting Hue Transitions
       let skyColor = 0x0284c7; // Midday Azure Blue
-      let sunIntensity = 1.3;
+      let domeTint = 0xffffff;
+      let sunIntensity = 1.35;
       let starAlpha = 0.0;
+      let hemiSky = 0xe0f2fe;
+      let hemiGround = 0x3d4f26;
 
       if (currentWeatherCondition === 'STORM') {
         skyColor = 0x0b1329; // Dark Thunderstorm
-        sunIntensity = 0.18;
+        domeTint = 0x1e293b;
+        sunIntensity = 0.15;
+        hemiSky = 0x1e293b;
       } else if (currentWeatherCondition === 'RAIN' || currentCloudFactor > 0.65) {
         skyColor = 0x334155; // Overcast Rain Clouds
-        sunIntensity = 0.32;
+        domeTint = 0x475569;
+        sunIntensity = 0.28;
+        hemiSky = 0x475569;
       } else if (currentWeatherCondition === 'HEATWAVE') {
         skyColor = 0x0284c7;
-        sunIntensity = 1.5;
-      } else if (currentTimeOfDay < 5.5 || currentTimeOfDay > 19.5) {
-        skyColor = 0x020617; // Cosmic Starry Night
-        sunIntensity = 0.08;
-        starAlpha = 0.85;
-      } else if (currentTimeOfDay >= 5.5 && currentTimeOfDay < 7.5) {
-        skyColor = 0xd97706; // Golden Sunrise Dawn
+        domeTint = 0xffedd5;
+        sunIntensity = 1.6;
+      } else if (currentTimeOfDay < 5.0 || currentTimeOfDay > 19.5) {
+        // Deep Cosmic Starry Night with Glowing Moon
+        skyColor = 0x020617;
+        domeTint = 0x0a1128;
+        sunIntensity = 0.0;
+        starAlpha = 0.90;
+        hemiSky = 0x0f172a;
+        hemiGround = 0x050d1a;
+      } else if (currentTimeOfDay >= 5.0 && currentTimeOfDay < 7.0) {
+        // Golden Sunrise Dawn
+        skyColor = 0xd97706;
+        domeTint = 0xf59e0b;
         sunIntensity = 0.65;
         starAlpha = 0.35;
+        hemiSky = 0xfde68a;
+        hemiGround = 0x292524;
       } else if (currentTimeOfDay >= 17.5 && currentTimeOfDay <= 19.5) {
-        skyColor = 0x831843; // Crimson Dusk Twilight
-        sunIntensity = 0.55;
+        // Crimson Dusk Twilight
+        skyColor = 0x831843;
+        domeTint = 0xbe185d;
+        sunIntensity = 0.50;
         starAlpha = 0.45;
+        hemiSky = 0xf472b6;
+        hemiGround = 0x1c1917;
       } else {
+        // Clear Daytime Sun
         skyColor = 0x0284c7;
-        sunIntensity = Math.max(0.35, Math.sin(solarAngle) * 1.35) * (1.0 - currentCloudFactor * 0.65);
+        domeTint = 0xffffff;
+        sunIntensity = Math.max(0.35, Math.sin(solarAngle) * 1.45) * (1.0 - currentCloudFactor * 0.65);
         starAlpha = 0.0;
+        hemiSky = 0xe0f2fe;
+        hemiGround = 0x3d4f26;
       }
 
       // Lightning flash in severe storm
       if (currentWeatherCondition === 'STORM' && Math.random() < 0.008) {
         skyColor = 0x93c5fd;
+        domeTint = 0xffffff;
         sunIntensity = 2.5;
       }
 
       if (miniScene) miniScene.background.setHex(skyColor);
       if (fullScene) fullScene.background.setHex(skyColor);
+      if (skyDomeMeshMini && skyDomeMeshMini.material) skyDomeMeshMini.material.color.setHex(domeTint);
+      if (skyDomeMeshFull && skyDomeMeshFull.material) skyDomeMeshFull.material.color.setHex(domeTint);
+      if (hemiMini) { hemiMini.color.setHex(hemiSky); hemiMini.groundColor.setHex(hemiGround); }
+      if (hemiFull) { hemiFull.color.setHex(hemiSky); hemiFull.groundColor.setHex(hemiGround); }
       if (miniDirLight) miniDirLight.intensity = sunIntensity;
       if (fullDirLight) fullDirLight.intensity = sunIntensity;
 
