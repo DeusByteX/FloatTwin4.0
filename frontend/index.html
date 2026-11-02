@@ -1195,8 +1195,11 @@
 
       // Resize 3D renderer if switching to 3D view
       if (tabId === '3d-twin' && fullRenderer && fullCamera) {
+        onFullWindowResize();
         setTimeout(onFullWindowResize, 50);
+        setTimeout(onFullWindowResize, 150);
       } else if (tabId === 'overview' && miniRenderer && miniCamera) {
+        onMiniWindowResize();
         setTimeout(onMiniWindowResize, 50);
       }
     }
@@ -1497,39 +1500,27 @@
       return texture;
     }
 
-    // Atmospheric Rayleigh Sky Dome
+    // Atmospheric Rayleigh Sky Dome (Canvas Texture - 100% WebGL Safe)
     function createAtmosphericSkyDome() {
-      const vertexShader = `
-        varying vec3 vWorldPosition;
-        void main() {
-          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-          vWorldPosition = worldPosition.xyz;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `;
-      const fragmentShader = `
-        uniform vec3 topColor;
-        uniform vec3 bottomColor;
-        uniform float offset;
-        uniform float exponent;
-        varying vec3 vWorldPosition;
-        void main() {
-          float h = normalize(vWorldPosition + offset).y;
-          gl_FragColor = vec4(mix(bottomColor, topColor, max(pow(max(h, 0.0), exponent), 0.0)), 1.0);
-        }
-      `;
-      const uniforms = {
-        topColor: { value: new THREE.Color(0x0284c7) },    // Deep sky blue at zenith
-        bottomColor: { value: new THREE.Color(0xdbeafe) }, // Warm horizon haze
-        offset: { value: 33 },
-        exponent: { value: 0.6 }
-      };
-      const skyGeo = new THREE.SphereGeometry(450, 32, 15);
-      const skyMat = new THREE.ShaderMaterial({
-        vertexShader,
-        fragmentShader,
-        uniforms,
-        side: THREE.BackSide
+      const canvas = document.createElement('canvas');
+      canvas.width = 16;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, '#0284c7'); // Zenith deep sky blue
+      grad.addColorStop(0.65, '#38bdf8'); // Sky cyan
+      grad.addColorStop(0.90, '#bae6fd'); // Atmospheric haze
+      grad.addColorStop(1.0, '#f0f9ff'); // Horizon mist
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 16, 256);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      const skyGeo = new THREE.SphereGeometry(420, 32, 15);
+      const skyMat = new THREE.MeshBasicMaterial({
+        map: texture,
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false
       });
       return new THREE.Mesh(skyGeo, skyMat);
     }
@@ -2503,11 +2494,13 @@
         miniScene = new THREE.Scene();
         miniScene.background = new THREE.Color(0x93c5fd);
         miniScene.fog = new THREE.FogExp2(0xcfe6f8, 0.0022);
-        miniCamera = new THREE.PerspectiveCamera(45, miniContainer.clientWidth / miniContainer.clientHeight, 0.1, 1000);
+        const miniW = miniContainer.clientWidth > 0 ? miniContainer.clientWidth : 500;
+        const miniH = miniContainer.clientHeight > 0 ? miniContainer.clientHeight : 288;
+        miniCamera = new THREE.PerspectiveCamera(45, miniW / miniH, 0.1, 1000);
         miniCamera.position.set(-55, 52, 60);
 
         miniRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-        miniRenderer.setSize(miniContainer.clientWidth, miniContainer.clientHeight);
+        miniRenderer.setSize(miniW, miniH);
         miniRenderer.setPixelRatio(window.devicePixelRatio);
         miniRenderer.shadowMap.enabled = true;
         miniRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -2542,11 +2535,13 @@
         fullScene = new THREE.Scene();
         fullScene.background = new THREE.Color(0x93c5fd);
         fullScene.fog = new THREE.FogExp2(0xcfe6f8, 0.0022);
-        fullCamera = new THREE.PerspectiveCamera(45, fullContainer.clientWidth / fullContainer.clientHeight, 0.1, 1000);
+        const fullW = fullContainer.clientWidth > 0 ? fullContainer.clientWidth : (window.innerWidth ? window.innerWidth - 300 : 1200);
+        const fullH = fullContainer.clientHeight > 0 ? fullContainer.clientHeight : 580;
+        fullCamera = new THREE.PerspectiveCamera(45, fullW / fullH, 0.1, 1000);
         fullCamera.position.set(-68, 62, 74);
 
         fullRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-        fullRenderer.setSize(fullContainer.clientWidth, fullContainer.clientHeight);
+        fullRenderer.setSize(fullW, fullH);
         fullRenderer.setPixelRatio(window.devicePixelRatio);
         fullRenderer.shadowMap.enabled = true;
         fullRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -2597,17 +2592,21 @@
     function onMiniWindowResize() {
       const container = document.getElementById('mini-3d-viewport');
       if (!container || !miniRenderer || !miniCamera) return;
-      miniCamera.aspect = container.clientWidth / container.clientHeight;
+      const w = container.clientWidth > 0 ? container.clientWidth : 500;
+      const h = container.clientHeight > 0 ? container.clientHeight : 288;
+      miniCamera.aspect = w / h;
       miniCamera.updateProjectionMatrix();
-      miniRenderer.setSize(container.clientWidth, container.clientHeight);
+      miniRenderer.setSize(w, h);
     }
 
     function onFullWindowResize() {
       const container = document.getElementById('full-3d-viewport');
       if (!container || !fullRenderer || !fullCamera) return;
-      fullCamera.aspect = container.clientWidth / container.clientHeight;
+      const w = container.clientWidth > 0 ? container.clientWidth : (container.parentElement ? container.parentElement.clientWidth : 1200);
+      const h = container.clientHeight > 0 ? container.clientHeight : 580;
+      fullCamera.aspect = w / h;
       fullCamera.updateProjectionMatrix();
-      fullRenderer.setSize(container.clientWidth, container.clientHeight);
+      fullRenderer.setSize(w, h);
     }
 
     // --- Raycasting Mouse Hover & Click Detection ---
