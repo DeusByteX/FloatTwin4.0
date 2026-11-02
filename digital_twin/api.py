@@ -18,6 +18,7 @@ from fastapi.responses import HTMLResponse, FileResponse
 from digital_twin.state_manager import DigitalTwinStateManager
 from digital_twin.decision_engine import RealTimeDecisionEngine
 from digital_twin.twin_model import AssetType, AssetStatus, DecisionRecord, TwinEventRecord, PerformanceDeviation
+from digital_twin.personnel import personnel_manager
 from simulation.engine import simulation_engine, WeatherOverride, SimulationTelemetryModel
 from analytics.ml_service import ml_service
 from utils.logger import setup_logger
@@ -57,6 +58,11 @@ def startup_event():
     logger.info("Starting FloatTwin 4.0 background simulation engine...")
     simulation_engine.start_background_loop()
     try:
+        logger.info("Starting Autonomous Field Operations Personnel engine (5 specialists)...")
+        personnel_manager.start_background_loop()
+    except Exception as e:
+        logger.warning(f"Personnel engine startup warning: {e}")
+    try:
         logger.info("Initializing Machine Learning models (Isolation Forest & Random Forest)...")
         ml_service.initialize_models()
     except Exception as e:
@@ -67,6 +73,10 @@ def startup_event():
 def shutdown_event():
     logger.info("Stopping FloatTwin 4.0 background simulation engine...")
     simulation_engine.stop_background_loop()
+    try:
+        personnel_manager.stop_background_loop()
+    except Exception:
+        pass
 
 
 # --- Pydantic Request Models ---
@@ -207,6 +217,29 @@ def get_pipeline_health() -> Dict[str, Any]:
             }
         }
     }
+
+
+# =============================================================================
+# Autonomous Field Operations Crew & Plant Management Endpoints
+# =============================================================================
+
+@app.get("/api/personnel/crew")
+def get_personnel_crew() -> Dict[str, Any]:
+    """Returns real-time status of all 5 solar plant operations & maintenance personnel."""
+    return personnel_manager.get_crew_overview()
+
+
+@app.post("/api/personnel/dispatch")
+def post_personnel_dispatch(
+    worker_id: str = Query(..., description="Worker ID: OP_001, TECH_002, ENV_003, ELEC_004, DRONE_005"),
+    action: str = Query(..., description="Action: inverter_audit, module_inspection, array_washdown, thermal_drone_scan, transformer_service"),
+    target: Optional[str] = Query(None, description="Target asset ID"),
+):
+    """Dispatches a plant technician or engineer to perform real physical maintenance."""
+    res = personnel_manager.manual_dispatch(worker_id, action, target)
+    if res.get("status") == "error":
+        raise HTTPException(status_code=400, detail=res.get("message"))
+    return res
 
 
 # =============================================================================
