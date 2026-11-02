@@ -39,6 +39,17 @@ class WeatherOverride(BaseModel):
     wind_speed_m_s: Optional[float] = Field(None, ge=0.0, le=50.0)
     relative_humidity_pct: Optional[float] = Field(None, ge=0.0, le=100.0)
     cloud_factor: Optional[float] = Field(None, ge=0.0, le=1.0)
+    # Surroundings & Reservoir Controls
+    time_of_day_hours: Optional[float] = Field(None, ge=0.0, le=24.0)
+    water_temperature_c: Optional[float] = Field(None, ge=0.0, le=50.0)
+    wave_height_m: Optional[float] = Field(None, ge=0.0, le=3.0)
+    water_level_m: Optional[float] = Field(None, ge=180.0, le=220.0)
+    rain_rate_mm_h: Optional[float] = Field(None, ge=0.0, le=150.0)
+    weather_condition: Optional[str] = Field(None)
+    # Physical Twin Modifiers
+    soiling_ratio: Optional[float] = Field(None, ge=0.0, le=0.5)
+    biofouling_ratio: Optional[float] = Field(None, ge=0.0, le=1.0)
+    curtailment_limit_kw: Optional[float] = Field(None, ge=0.0, le=120.0)
 
 
 class SimulationTelemetryModel(BaseModel):
@@ -55,6 +66,15 @@ class SimulationTelemetryModel(BaseModel):
     cooling_offset_c: float
     wind_speed_m_s: float
     relative_humidity_pct: float
+    # Surroundings & Reservoir Dynamics
+    wave_height_m: float = 0.10
+    water_level_m: float = 196.5
+    rain_rate_mm_h: float = 0.0
+    weather_condition: str = "CLEAR"
+    cloud_factor: float = 0.0
+    soiling_ratio: float = 0.0
+    biofouling_ratio: float = 0.0
+    curtailment_limit_kw: Optional[float] = None
     # Electrical Subsystem
     dc_power_kw: float
     dc_voltage_v: float
@@ -147,10 +167,16 @@ class RealTimeSimulationEngine:
         logger.info("Simulation engine reset to initial conditions.")
 
     def set_weather_override(self, override: WeatherOverride):
-        """Applies dynamic weather override parameters."""
+        """Applies and merges dynamic weather and surroundings override parameters."""
         with self._lock:
-            self.weather_override = override
-        logger.info(f"Weather override applied: {override.dict(exclude_none=True)}")
+            if self.weather_override is None:
+                self.weather_override = override
+            else:
+                curr_data = self.weather_override.model_dump(exclude_none=True) if hasattr(self.weather_override, 'model_dump') else self.weather_override.dict(exclude_none=True)
+                new_data = override.model_dump(exclude_none=True) if hasattr(override, 'model_dump') else override.dict(exclude_none=True)
+                curr_data.update(new_data)
+                self.weather_override = WeatherOverride(**curr_data)
+        logger.info(f"Weather override applied: {self.weather_override}")
         # Step once without advancing time to immediately reflect change
         self.step(advance_time=False)
 
@@ -171,6 +197,10 @@ class RealTimeSimulationEngine:
             timestamp_str = current_dt.isoformat()
             time_of_day_hours = (self.start_hour + (self.elapsed_sim_seconds / 3600.0)) % 24.0
 
+            # Override time of day if set
+            if self.weather_override and self.weather_override.time_of_day_hours is not None:
+                time_of_day_hours = self.weather_override.time_of_day_hours
+
             # 1. Environmental Simulation
             effective_time_s = (time_of_day_hours * 3600.0)
             cloud_factor = 0.0
@@ -189,6 +219,12 @@ class RealTimeSimulationEngine:
             humidity = env_state.relative_humidity_pct
             water_temp = env_state.water_temperature_c
 
+            # Physical twin parameters
+            soiling_ratio = 0.0
+            biofouling_ratio = 0.0
+            override_delta_t = None
+            degradation_factor = 1.0
+
             if self.weather_override:
                 if self.weather_override.solar_irradiance_w_m2 is not None:
                     irradiance = self.weather_override.solar_irradiance_w_m2
@@ -198,6 +234,14 @@ class RealTimeSimulationEngine:
                     wind_speed = self.weather_override.wind_speed_m_s
                 if self.weather_override.relative_humidity_pct is not None:
                     humidity = self.weather_override.relative_humidity_pct
+                if self.weather_override.water_temperature_c is not None:
+                    water_temp = self.weather_override.water_temperature_c
+                if self.weather_override.soiling_ratio is not None:
+                    soiling_ratio = max(0.0, min(0.5, self.weather_override.soiling_ratio))
+                    degradation_factor = max(0.0, 1.0 - soiling_ratio)
+                if self.weather_override.biofouling_ratio is not None:
+                    biofouling_ratio = max(0.0, min(1.0, self.weather_override.biofouling_ratio))
+                    override_delta_t = 5.2 * max(0.08, 1.0 - 0.85 * biofouling_ratio)
 
             # Apply Sensor Malfunction Biases (if any)
             sensor_faults = self.fault_manager.sensor_malfunction
@@ -216,7 +260,8 @@ class RealTimeSimulationEngine:
                 g_irradiance=irradiance_meas,
                 t_ambient=ambient_temp_meas,
                 wind_speed_m_s=wind_speed_meas,
-                degradation_factor=1.0,
+                degradation_factor=degradation_factor,
+                override_delta_t=override_delta_t,
                 effective_capacity_ratio=cap_ratio,
                 effective_irradiance_ratio=irr_ratio,
                 system_loss_factor=0.03,  # 3% standard balance-of-system losses
@@ -233,18 +278,55 @@ class RealTimeSimulationEngine:
                 is_tripped=is_inv_tripped,
             )
 
+            # Curtailment limit
+            is_clipping = inv_state.is_clipping
+            ac_power_out = inv_state.ac_output_power_kw
+            curtailment_limit = None
+            if self.weather_override and self.weather_override.curtailment_limit_kw is not None:
+                curtailment_limit = self.weather_override.curtailment_limit_kw
+                if ac_power_out > curtailment_limit:
+                    ac_power_out = curtailment_limit
+                    is_clipping = True
+
+            # Surroundings & Reservoir physical dynamics
+            if self.weather_override and self.weather_override.wave_height_m is not None:
+                wave_height_m = self.weather_override.wave_height_m
+            else:
+                wave_height_m = max(0.04, round(0.035 * (wind_speed_meas ** 1.15), 3))
+
+            water_level_m = self.weather_override.water_level_m if (self.weather_override and self.weather_override.water_level_m is not None) else 196.5
+            rain_rate_mm_h = self.weather_override.rain_rate_mm_h if (self.weather_override and self.weather_override.rain_rate_mm_h is not None) else 0.0
+
+            if self.weather_override and self.weather_override.weather_condition is not None:
+                weather_condition = self.weather_override.weather_condition
+            else:
+                if rain_rate_mm_h > 30.0:
+                    weather_condition = "STORM"
+                elif rain_rate_mm_h > 1.0:
+                    weather_condition = "RAIN"
+                elif cloud_factor > 0.65:
+                    weather_condition = "OVERCAST"
+                elif cloud_factor > 0.25:
+                    weather_condition = "PARTLY_CLOUDY"
+                elif time_of_day_hours < 5.5 or time_of_day_hours > 19.5:
+                    weather_condition = "NIGHT"
+                elif ambient_temp_meas >= 38.0:
+                    weather_condition = "HEATWAVE"
+                else:
+                    weather_condition = "CLEAR"
+
             # 5. Daily Energy Accumulation (Section 6.5)
             # Energy_kWh = Power_kW * (dt_seconds / 3600.0)
             if self.is_running and advance_time:
                 dt_hours = self.sim_dt_seconds / 3600.0
-                self.daily_energy_kwh += inv_state.ac_output_power_kw * dt_hours
+                self.daily_energy_kwh += ac_power_out * dt_hours
                 self.elapsed_sim_seconds += self.sim_dt_seconds
                 self.step_index += 1
 
             # 6. Overall System Efficiency (%)
             # Ratio of AC Power to Total Solar Power Incident on Array Area
             solar_input_kw = (irradiance_meas * self.pv_model.array_area_m2) / 1000.0
-            system_eff_pct = round((inv_state.ac_output_power_kw / solar_input_kw * 100.0), 2) if solar_input_kw > 0.1 else 0.0
+            system_eff_pct = round((ac_power_out / solar_input_kw * 100.0), 2) if solar_input_kw > 0.1 else 0.0
 
             telemetry = SimulationTelemetryModel(
                 timestamp=timestamp_str,
@@ -259,12 +341,20 @@ class RealTimeSimulationEngine:
                 cooling_offset_c=pv_state.cooling_offset_c,
                 wind_speed_m_s=round(wind_speed_meas, 2),
                 relative_humidity_pct=round(humidity, 1),
+                wave_height_m=round(wave_height_m, 2),
+                water_level_m=round(water_level_m, 2),
+                rain_rate_mm_h=round(rain_rate_mm_h, 1),
+                weather_condition=weather_condition,
+                cloud_factor=round(cloud_factor, 2),
+                soiling_ratio=round(soiling_ratio, 2),
+                biofouling_ratio=round(biofouling_ratio, 2),
+                curtailment_limit_kw=curtailment_limit,
                 dc_power_kw=pv_state.dc_power_kw,
                 dc_voltage_v=pv_state.dc_voltage_v,
                 dc_current_a=pv_state.dc_current_a,
-                ac_power_kw=inv_state.ac_output_power_kw,
+                ac_power_kw=ac_power_out,
                 inverter_efficiency_pct=round(inv_state.efficiency * 100.0, 2),
-                is_clipping=inv_state.is_clipping,
+                is_clipping=is_clipping,
                 daily_energy_generation_kwh=round(self.daily_energy_kwh, 3),
                 system_efficiency_pct=system_eff_pct,
                 installed_capacity_kw=self.config.photovoltaic.installed_dc_capacity_kw,

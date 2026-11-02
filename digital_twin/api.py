@@ -319,10 +319,118 @@ def post_simulation_weather(override: WeatherOverride):
     curr = simulation_engine.get_current_telemetry()
     return {
         "status": "weather_updated",
-        "override": override.dict(exclude_none=True),
+        "override": override.dict(exclude_none=True) if hasattr(override, 'dict') else override.model_dump(exclude_none=True),
         "current_irradiance_w_m2": curr.solar_irradiance_w_m2,
         "current_ambient_temp_c": curr.ambient_temperature_c,
         "current_wind_speed_m_s": curr.wind_speed_m_s,
+        "telemetry": {
+            "solar_irradiance_w_m2": curr.solar_irradiance_w_m2,
+            "ambient_temperature_c": curr.ambient_temperature_c,
+            "water_temperature_c": curr.water_temperature_c,
+            "solar_panel_temperature_c": curr.solar_panel_temperature_c,
+            "cooling_offset_c": curr.cooling_offset_c,
+            "wind_speed_m_s": curr.wind_speed_m_s,
+            "wave_height_m": curr.wave_height_m,
+            "water_level_m": curr.water_level_m,
+            "rain_rate_mm_h": curr.rain_rate_mm_h,
+            "time_of_day_hours": curr.time_of_day_hours,
+            "weather_condition": curr.weather_condition,
+            "soiling_ratio": curr.soiling_ratio,
+            "biofouling_ratio": curr.biofouling_ratio,
+            "ac_power_kw": curr.ac_power_kw,
+            "dc_power_kw": curr.dc_power_kw,
+        }
+    }
+
+
+@app.post("/api/simulation/weather/preset")
+def post_simulation_weather_preset(name: str = Query(..., description="Preset name: clear_noon, monsoon_storm, summer_heatwave, golden_sunset, starry_midnight, high_soiling, algae_biofouling")):
+    """Applies a calibrated realistic environmental scenario preset to the digital twin."""
+    presets = {
+        "clear_noon": WeatherOverride(
+            time_of_day_hours=12.0,
+            solar_irradiance_w_m2=1000.0,
+            ambient_temperature_c=28.0,
+            water_temperature_c=22.0,
+            wind_speed_m_s=3.5,
+            wave_height_m=0.08,
+            cloud_factor=0.0,
+            rain_rate_mm_h=0.0,
+            soiling_ratio=0.0,
+            biofouling_ratio=0.0,
+            weather_condition="CLEAR",
+        ),
+        "monsoon_storm": WeatherOverride(
+            time_of_day_hours=14.0,
+            solar_irradiance_w_m2=120.0,
+            ambient_temperature_c=21.0,
+            water_temperature_c=20.0,
+            wind_speed_m_s=14.5,
+            wave_height_m=1.25,
+            cloud_factor=0.95,
+            rain_rate_mm_h=65.0,
+            weather_condition="STORM",
+        ),
+        "summer_heatwave": WeatherOverride(
+            time_of_day_hours=13.5,
+            solar_irradiance_w_m2=1050.0,
+            ambient_temperature_c=43.5,
+            water_temperature_c=33.0,
+            wind_speed_m_s=1.8,
+            wave_height_m=0.05,
+            cloud_factor=0.05,
+            rain_rate_mm_h=0.0,
+            weather_condition="HEATWAVE",
+        ),
+        "golden_sunset": WeatherOverride(
+            time_of_day_hours=18.0,
+            solar_irradiance_w_m2=160.0,
+            ambient_temperature_c=24.5,
+            water_temperature_c=23.0,
+            wind_speed_m_s=3.8,
+            wave_height_m=0.10,
+            cloud_factor=0.1,
+            rain_rate_mm_h=0.0,
+            weather_condition="SUNSET",
+        ),
+        "starry_midnight": WeatherOverride(
+            time_of_day_hours=0.0,
+            solar_irradiance_w_m2=0.0,
+            ambient_temperature_c=18.0,
+            water_temperature_c=21.0,
+            wind_speed_m_s=2.2,
+            wave_height_m=0.05,
+            cloud_factor=0.0,
+            rain_rate_mm_h=0.0,
+            weather_condition="NIGHT",
+        ),
+        "high_soiling": WeatherOverride(
+            soiling_ratio=0.30,
+        ),
+        "algae_biofouling": WeatherOverride(
+            biofouling_ratio=0.85,
+        ),
+    }
+
+    if name not in presets:
+        raise HTTPException(status_code=400, detail=f"Unknown preset '{name}'. Valid: {list(presets.keys())}")
+
+    override = presets[name]
+    simulation_engine.set_weather_override(override)
+    curr = simulation_engine.get_current_telemetry()
+    return {
+        "status": "preset_applied",
+        "preset": name,
+        "telemetry": {
+            "ac_power_kw": curr.ac_power_kw,
+            "irradiance_w_m2": curr.solar_irradiance_w_m2,
+            "ambient_temp_c": curr.ambient_temperature_c,
+            "cell_temp_c": curr.solar_panel_temperature_c,
+            "cooling_offset_c": curr.cooling_offset_c,
+            "wind_speed_m_s": curr.wind_speed_m_s,
+            "wave_height_m": curr.wave_height_m,
+            "weather_condition": curr.weather_condition,
+        }
     }
 
 

@@ -410,12 +410,152 @@
             <span id="tooltip-text" class="font-bold text-cyan-300"></span>
           </div>
 
+          <!-- Top floating real-time environment HUD -->
+          <div class="absolute top-4 left-4 bg-slate-900/90 backdrop-blur border border-slate-800 px-4 py-2 rounded-xl text-xs flex items-center gap-3 z-10 shadow-lg text-slate-300">
+            <span class="flex items-center gap-1.5 font-bold text-cyan-400" id="hud-env-cond">☀️ CLEAR</span>
+            <span class="text-slate-600">|</span>
+            <span class="flex items-center gap-1">🌊 Waves: <b id="hud-wave-val" class="text-blue-400 font-mono">0.10 m</b></span>
+            <span class="text-slate-600">|</span>
+            <span class="flex items-center gap-1">☀️ Sun: <b id="hud-sun-time" class="text-amber-400 font-mono">12:00 UTC</b></span>
+            <span class="text-slate-600">|</span>
+            <span class="flex items-center gap-1">💨 Wind: <b id="hud-wind-val" class="text-teal-400 font-mono">4.5 m/s</b></span>
+          </div>
+
+          <!-- Top-right Quick Sun Scrubber -->
+          <div class="absolute top-4 right-4 bg-slate-900/90 backdrop-blur border border-slate-800 px-3 py-1.5 rounded-xl text-xs flex items-center gap-2 z-10 shadow-lg">
+            <span class="text-[11px] text-amber-300 font-bold">☀️ Sun Arc:</span>
+            <input type="range" id="hud-sun-scrubber" min="0" max="24" step="0.25" value="12" oninput="onStudioParamChange('time_of_day_hours', parseFloat(this.value))" class="w-32 accent-amber-500" title="Scrub celestial sun position across the sky">
+          </div>
+
           <!-- Bottom floating legend on 3D view -->
           <div class="absolute bottom-4 left-4 bg-slate-900/90 backdrop-blur border border-slate-800 px-4 py-2 rounded-xl text-xs flex items-center gap-4 z-10 shadow-lg">
             <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span> Nominal (100% Wp)</span>
             <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500"></span> Shaded (Derated)</span>
             <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500"></span> Failed (0 W)</span>
             <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-500"></span> Offline</span>
+          </div>
+        </div>
+
+        <!-- Interactive Surroundings & Digital Twin Environmental Control Studio -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <span class="text-amber-400">🎛️ Surroundings & Physical Digital Twin Control Studio</span>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">PHYSICS-GROUNDED CONTROLS</span>
+              </h3>
+              <p class="text-xs text-slate-400">Control surroundings, weather, hydrodynamics, and asset degradation — all telemetry responds according to the digital twin's physical mathematical models.</p>
+            </div>
+            <button onclick="restoreNaturalEquilibrium()" class="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5 shadow-sm">
+              <span>🔄 Restore Natural Equilibrium</span>
+            </button>
+          </div>
+
+          <!-- Quick Scenario Presets Bar -->
+          <div class="flex items-center gap-2 flex-wrap text-xs bg-slate-900 p-3 rounded-xl border border-slate-800">
+            <span class="text-slate-400 font-bold uppercase text-[10px]">Physical Scenarios:</span>
+            <button onclick="applyPreset('clear_noon')" class="px-2.5 py-1 rounded-lg bg-emerald-900/50 hover:bg-emerald-800 text-emerald-300 border border-emerald-700/50 transition font-medium">☀️ Peak Clear Noon</button>
+            <button onclick="applyPreset('monsoon_storm')" class="px-2.5 py-1 rounded-lg bg-blue-900/50 hover:bg-blue-800 text-blue-300 border border-blue-700/50 transition font-medium">🌧️ Monsoon Storm</button>
+            <button onclick="applyPreset('summer_heatwave')" class="px-2.5 py-1 rounded-lg bg-rose-900/50 hover:bg-rose-800 text-rose-300 border border-rose-700/50 transition font-medium">🔥 Summer Heatwave</button>
+            <button onclick="applyPreset('golden_sunset')" class="px-2.5 py-1 rounded-lg bg-amber-900/50 hover:bg-amber-800 text-amber-300 border border-amber-700/50 transition font-medium">🌇 Golden Sunset</button>
+            <button onclick="applyPreset('starry_midnight')" class="px-2.5 py-1 rounded-lg bg-indigo-900/50 hover:bg-indigo-800 text-indigo-300 border border-indigo-700/50 transition font-medium">🌌 Starry Midnight</button>
+            <button onclick="applyPreset('high_soiling')" class="px-2.5 py-1 rounded-lg bg-yellow-900/50 hover:bg-yellow-800 text-yellow-300 border border-yellow-700/50 transition font-medium">🏜️ Dust / Soiling Derate</button>
+            <button onclick="applyPreset('algae_biofouling')" class="px-2.5 py-1 rounded-lg bg-teal-900/50 hover:bg-teal-800 text-teal-300 border border-teal-700/50 transition font-medium">🦠 Algae Biofouling</button>
+          </div>
+
+          <!-- 4 Grid Columns of In-Depth Environmental & Physical Controls -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            
+            <!-- Column 1: Sun & Celestial Path -->
+            <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                <span class="font-bold text-amber-300 flex items-center gap-1.5">☀️ Sun & Diurnal Path</span>
+                <span id="studio-time-val" class="font-mono text-amber-400 font-bold">12:00 UTC</span>
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Time of Day (Sun Elevation):</label>
+                <input type="range" id="studio-time" min="0" max="24" step="0.25" value="12" oninput="onStudioParamChange('time_of_day_hours', parseFloat(this.value))" class="w-full accent-amber-500">
+                <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+                  <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Direct Solar Irradiance:</span><span id="studio-irr-val" class="text-amber-400 font-mono font-bold">1000 W/m²</span></div>
+                <input type="range" id="studio-irr" min="0" max="1200" step="25" value="1000" oninput="onStudioParamChange('solar_irradiance_w_m2', parseFloat(this.value))" class="w-full accent-amber-500">
+              </div>
+              <div class="grid grid-cols-4 gap-1 pt-1">
+                <button onclick="onStudioParamChange('time_of_day_hours', 6.5)" class="py-1 text-[10px] rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800">🌅 Dawn</button>
+                <button onclick="onStudioParamChange('time_of_day_hours', 12.0)" class="py-1 text-[10px] rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800">☀️ Noon</button>
+                <button onclick="onStudioParamChange('time_of_day_hours', 18.0)" class="py-1 text-[10px] rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800">🌇 Dusk</button>
+                <button onclick="onStudioParamChange('time_of_day_hours', 0.0)" class="py-1 text-[10px] rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800">🌌 Night</button>
+              </div>
+            </div>
+
+            <!-- Column 2: Atmosphere & Weather -->
+            <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                <span class="font-bold text-cyan-300 flex items-center gap-1.5">🌧️ Atmosphere & Weather</span>
+                <span id="studio-cond-val" class="font-mono text-cyan-400 font-bold">CLEAR</span>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Cloud Cover Shading:</span><span id="studio-cloud-val" class="text-cyan-400 font-mono font-bold">0%</span></div>
+                <input type="range" id="studio-cloud" min="0" max="1" step="0.05" value="0" oninput="onStudioParamChange('cloud_factor', parseFloat(this.value))" class="w-full accent-cyan-500">
+              </div>
+              <div>
+                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Wind Speed (Anemometer):</span><span id="studio-wind-val" class="text-teal-400 font-mono font-bold">4.5 m/s</span></div>
+                <input type="range" id="studio-wind" min="0" max="20" step="0.5" value="4.5" oninput="onStudioParamChange('wind_speed_m_s', parseFloat(this.value))" class="w-full accent-teal-500">
+              </div>
+              <div>
+                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Ambient Air Temperature:</span><span id="studio-temp-val" class="text-rose-400 font-mono font-bold">28.0 °C</span></div>
+                <input type="range" id="studio-temp" min="15" max="48" step="1" value="28" oninput="onStudioParamChange('ambient_temperature_c', parseFloat(this.value))" class="w-full accent-rose-500">
+              </div>
+            </div>
+
+            <!-- Column 3: Reservoir Hydrodynamics -->
+            <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                <span class="font-bold text-blue-300 flex items-center gap-1.5">🌊 Reservoir Hydrodynamics</span>
+                <span id="studio-wave-val" class="font-mono text-blue-400 font-bold">0.10 m</span>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Wave Height (Heave / Roll):</span><span id="studio-wave-disp" class="text-blue-400 font-mono font-bold">0.10 m</span></div>
+                <input type="range" id="studio-wave" min="0.04" max="1.50" step="0.05" value="0.10" oninput="onStudioParamChange('wave_height_m', parseFloat(this.value))" class="w-full accent-blue-500">
+              </div>
+              <div>
+                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Water Temp (NOCT Cooling):</span><span id="studio-wtemp-val" class="text-sky-400 font-mono font-bold">22.0 °C</span></div>
+                <input type="range" id="studio-wtemp" min="10" max="38" step="0.5" value="22" oninput="onStudioParamChange('water_temperature_c', parseFloat(this.value))" class="w-full accent-sky-500">
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Landscape Biome:</label>
+                <div class="grid grid-cols-4 gap-1">
+                  <button onclick="setTerrainBiome('canyon')" class="py-1 text-[10px] rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800">Canyon</button>
+                  <button onclick="setTerrainBiome('forest')" class="py-1 text-[10px] rounded bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800/50">Forest</button>
+                  <button onclick="setTerrainBiome('desert')" class="py-1 text-[10px] rounded bg-amber-950 hover:bg-amber-900 text-amber-300 border border-amber-800/50">Desert</button>
+                  <button onclick="setTerrainBiome('mist')" class="py-1 text-[10px] rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Misty</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Column 4: Twin Physical Asset Modifiers -->
+            <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                <span class="font-bold text-purple-300 flex items-center gap-1.5">⚡ Twin Physical Modifiers</span>
+                <span id="studio-loss-val" class="font-mono text-purple-400 font-bold">Nominal</span>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Panel Soiling & Dusting:</span><span id="studio-soiling-val" class="text-yellow-400 font-mono font-bold">0%</span></div>
+                <input type="range" id="studio-soiling" min="0" max="0.40" step="0.02" value="0" oninput="onStudioParamChange('soiling_ratio', parseFloat(this.value))" class="w-full accent-yellow-500">
+              </div>
+              <div>
+                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Pontoon Algae Biofouling:</span><span id="studio-bio-val" class="text-teal-400 font-mono font-bold">0%</span></div>
+                <input type="range" id="studio-bio" min="0" max="1.0" step="0.05" value="0" oninput="onStudioParamChange('biofouling_ratio', parseFloat(this.value))" class="w-full accent-teal-500">
+              </div>
+              <div>
+                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Inverter Curtailment Limit:</span><span id="studio-curt-val" class="text-purple-400 font-mono font-bold">100 kW</span></div>
+                <input type="range" id="studio-curt" min="10" max="100" step="5" value="100" oninput="onStudioParamChange('curtailment_limit_kw', parseFloat(this.value))" class="w-full accent-purple-500">
+              </div>
+            </div>
+
           </div>
         </div>
       </div>
@@ -911,13 +1051,25 @@
     const panelMeshes = []; // Array of { id: 'PANEL_001', mesh: THREE.Mesh, platform: 'A', index: 0, mat: THREE.Material }
     const platformObjects = []; // Array of { group: THREE.Group, phase: number }
     const anemometerRotators = []; // Array of THREE.Group
+    const terrainMeshes = []; // Array of THREE.Mesh surrounding mountain ridges
     let miniDirLight, fullDirLight;
     let waterMeshMini, waterMeshFull;
     let starFieldMini, starFieldFull;
+    let rainParticlesMini, rainParticlesFull;
     let raycaster, mouse;
     let currentWindSpeed = 4.5;
     let currentIrradiance = 1000;
     let currentTimeOfDay = 12.0;
+    let currentWaveHeight = 0.10;
+    let currentWaterLevel = 196.5;
+    let currentRainRate = 0.0;
+    let currentWeatherCondition = "CLEAR";
+    let currentCloudFactor = 0.0;
+    let currentSoilingRatio = 0.0;
+    let currentBiofoulingRatio = 0.0;
+    let currentWaterTemp = 22.0;
+    let currentAmbientTemp = 28.0;
+    let currentCurtailment = null;
 
     // --- Colors for Digital Twin Assets ---
     const COLOR_NORMAL = 0x0284c7;  // Deep vibrant blue
@@ -1018,8 +1170,29 @@
         const mtn = new THREE.Mesh(mtnGeo, mtnMat);
         mtn.position.set(Math.cos(angle) * radius, height / 2 - 3, Math.sin(angle) * radius);
         terrainGroup.add(mtn);
+        if (isFull) terrainMeshes.push(mtn);
       }
       scene.add(terrainGroup);
+
+      // Rain Particle System (Pre-allocated for dynamic weather activation)
+      const rainGeo = new THREE.BufferGeometry();
+      const rainCount = 1500;
+      const rainPos = new Float32Array(rainCount * 3);
+      for (let i = 0; i < rainCount * 3; i += 3) {
+        rainPos[i] = (Math.random() - 0.5) * 190;
+        rainPos[i + 1] = Math.random() * 65;
+        rainPos[i + 2] = (Math.random() - 0.5) * 190;
+      }
+      rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+      const rainMat = new THREE.PointsMaterial({
+        color: 0x93c5fd,
+        size: 0.65,
+        transparent: true,
+        opacity: 0.75,
+      });
+      const rainParticles = new THREE.Points(rainGeo, rainMat);
+      rainParticles.visible = false;
+      scene.add(rainParticles);
 
       // 3. Celestial Starfield (Visible at Dusk & Night)
       const starGeo = new THREE.BufferGeometry();
@@ -1210,7 +1383,7 @@
       scene.add(anemometerGroup);
       anemometerRotators.push(anemometerGroup);
 
-      return { water, starField };
+      return { water, starField, rainParticles };
     }
 
     // --- Init 3D Viewports ---
@@ -1245,6 +1418,7 @@
         const resMini = buildSolarFarm3D(miniScene, false);
         waterMeshMini = resMini.water;
         starFieldMini = resMini.starField;
+        rainParticlesMini = resMini.rainParticles;
 
         miniRenderer.domElement.addEventListener('click', (e) => on3DClick(e, miniContainer, miniCamera, miniScene));
       }
@@ -1275,6 +1449,7 @@
         const resFull = buildSolarFarm3D(fullScene, true);
         waterMeshFull = resFull.water;
         starFieldFull = resFull.starField;
+        rainParticlesFull = resFull.rainParticles;
 
         fullRenderer.domElement.addEventListener('click', (e) => on3DClick(e, fullContainer, fullCamera, fullScene));
         fullRenderer.domElement.addEventListener('mousemove', (e) => on3DMouseMove(e, fullContainer, fullCamera, fullScene));
@@ -1382,11 +1557,16 @@
       requestAnimationFrame(animate3D);
       const elapsed = clock.getElapsedTime();
 
-      // 1. Hydrodynamic Platform Buoyancy (Heave, Pitch, Roll with pontoon phase offsets)
+      // 1. Hydrodynamic Platform Buoyancy (Heave, Pitch, Roll scaled to actual physical wave height)
+      const waveAmp = Math.max(0.02, currentWaveHeight * 0.42);
+      const waveFreq = 1.1 + currentWaveHeight * 0.7;
+      const tiltPitch = Math.max(0.003, currentWaveHeight * 0.035);
+      const tiltRoll = Math.max(0.002, currentWaveHeight * 0.025);
+
       platformObjects.forEach(p => {
-        p.group.position.y = Math.sin(elapsed * 1.5 + p.phase) * 0.08;
-        p.group.rotation.x = Math.sin(elapsed * 1.1 + p.phase) * 0.007;
-        p.group.rotation.z = Math.cos(elapsed * 1.3 + p.phase) * 0.005;
+        p.group.position.y = Math.sin(elapsed * waveFreq + p.phase) * waveAmp;
+        p.group.rotation.x = Math.sin(elapsed * (waveFreq * 0.75) + p.phase) * tiltPitch;
+        p.group.rotation.z = Math.cos(elapsed * (waveFreq * 0.85) + p.phase) * tiltRoll;
       });
 
       // 2. Weather Mast 3-Cup Anemometer Rotation (Tied to real simulation wind speed)
@@ -1409,26 +1589,37 @@
       let sunIntensity = 1.3;
       let starAlpha = 0.0;
 
-      if (currentTimeOfDay < 5.5 || currentTimeOfDay > 19.5) {
-        // Deep Night / Celestial Cosmos
-        skyColor = 0x020617;
+      if (currentWeatherCondition === 'STORM') {
+        skyColor = 0x0b1329; // Dark Thunderstorm
+        sunIntensity = 0.18;
+      } else if (currentWeatherCondition === 'RAIN' || currentCloudFactor > 0.65) {
+        skyColor = 0x334155; // Overcast Rain Clouds
+        sunIntensity = 0.32;
+      } else if (currentWeatherCondition === 'HEATWAVE') {
+        skyColor = 0x0284c7;
+        sunIntensity = 1.5;
+      } else if (currentTimeOfDay < 5.5 || currentTimeOfDay > 19.5) {
+        skyColor = 0x020617; // Cosmic Starry Night
         sunIntensity = 0.08;
         starAlpha = 0.85;
       } else if (currentTimeOfDay >= 5.5 && currentTimeOfDay < 7.5) {
-        // Dawn / Sunrise Golden Hue
-        skyColor = 0xd97706;
+        skyColor = 0xd97706; // Golden Sunrise Dawn
         sunIntensity = 0.65;
         starAlpha = 0.35;
       } else if (currentTimeOfDay >= 17.5 && currentTimeOfDay <= 19.5) {
-        // Twilight / Sunset Crimson Amber
-        skyColor = 0x831843;
+        skyColor = 0x831843; // Crimson Dusk Twilight
         sunIntensity = 0.55;
         starAlpha = 0.45;
       } else {
-        // Clear Day Sun
         skyColor = 0x0284c7;
-        sunIntensity = Math.max(0.4, Math.sin(solarAngle) * 1.35);
+        sunIntensity = Math.max(0.35, Math.sin(solarAngle) * 1.35) * (1.0 - currentCloudFactor * 0.65);
         starAlpha = 0.0;
+      }
+
+      // Lightning flash in severe storm
+      if (currentWeatherCondition === 'STORM' && Math.random() < 0.008) {
+        skyColor = 0x93c5fd;
+        sunIntensity = 2.5;
       }
 
       if (miniScene) miniScene.background.setHex(skyColor);
@@ -1439,9 +1630,25 @@
       if (starFieldMini && starFieldMini.material) starFieldMini.material.opacity = starAlpha;
       if (starFieldFull && starFieldFull.material) starFieldFull.material.opacity = starAlpha;
 
-      // 4. Reservoir Water Undulation
-      if (waterMeshMini) waterMeshMini.position.y = -0.2 + Math.sin(elapsed * 1.4) * 0.05;
-      if (waterMeshFull) waterMeshFull.position.y = -0.2 + Math.sin(elapsed * 1.4) * 0.05;
+      // 4. Rain Particle System Falling Physics
+      const isRaining = currentRainRate > 0 || currentWeatherCondition === 'RAIN' || currentWeatherCondition === 'STORM';
+      if (rainParticlesFull) {
+        rainParticlesFull.visible = isRaining;
+        if (isRaining) {
+          const positions = rainParticlesFull.geometry.attributes.position.array;
+          const dropSpeed = currentWeatherCondition === 'STORM' ? 1.5 : 0.9;
+          for (let i = 1; i < positions.length; i += 3) {
+            positions[i] -= dropSpeed;
+            if (positions[i] < 0) positions[i] = 60;
+          }
+          rainParticlesFull.geometry.attributes.position.needsUpdate = true;
+        }
+      }
+
+      // 5. Reservoir Water Level Elevation & Hydrodynamic Undulation
+      const waterYBase = -0.2 + ((currentWaterLevel - 196.5) * 0.4);
+      if (waterMeshMini) waterMeshMini.position.y = waterYBase + Math.sin(elapsed * waveFreq) * (waveAmp * 0.4);
+      if (waterMeshFull) waterMeshFull.position.y = waterYBase + Math.sin(elapsed * waveFreq) * (waveAmp * 0.4);
 
       if (miniControls) miniControls.update();
       if (fullControls) fullControls.update();
@@ -1561,6 +1768,22 @@
       if (data.wind_speed_m_s != null) currentWindSpeed = data.wind_speed_m_s;
       if (data.solar_irradiance_w_m2 != null) currentIrradiance = data.solar_irradiance_w_m2;
       if (data.time_of_day_hours != null) currentTimeOfDay = data.time_of_day_hours;
+      if (data.wave_height_m != null) currentWaveHeight = data.wave_height_m;
+      if (data.water_level_m != null) currentWaterLevel = data.water_level_m;
+      if (data.rain_rate_mm_h != null) currentRainRate = data.rain_rate_mm_h;
+      if (data.weather_condition != null) currentWeatherCondition = data.weather_condition;
+      if (data.cloud_factor != null) currentCloudFactor = data.cloud_factor;
+      if (data.soiling_ratio != null) {
+        currentSoilingRatio = data.soiling_ratio;
+        updatePanelSoilingAppearance(currentSoilingRatio);
+      }
+      if (data.biofouling_ratio != null) currentBiofoulingRatio = data.biofouling_ratio;
+      if (data.water_temperature_c != null) currentWaterTemp = data.water_temperature_c;
+      if (data.ambient_temperature_c != null) currentAmbientTemp = data.ambient_temperature_c;
+      if (data.curtailment_limit_kw !== undefined) currentCurtailment = data.curtailment_limit_kw;
+
+      // Update control studio HUD indicators
+      updateControlStudioHUD(data);
 
       // Update 3D Panel Colors from Faults
       update3DPanelColors(data.active_faults);
@@ -1817,6 +2040,161 @@
 
     async function clearWeather() {
       await fetch('/api/simulation/weather', { method: 'DELETE' });
+    }
+
+    // --- Surroundings & Digital Twin Control Studio Interactivity ---
+    async function onStudioParamChange(paramName, value) {
+      if (paramName === 'time_of_day_hours') {
+        const hrs = Math.floor(value);
+        const mins = Math.floor((value % 1) * 60);
+        const timeStr = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')} UTC`;
+        const el = document.getElementById('studio-time-val'); if (el) el.innerText = timeStr;
+        const hudT = document.getElementById('hud-sun-time'); if (hudT) hudT.innerText = timeStr;
+        const hudScrub = document.getElementById('hud-sun-scrubber'); if (hudScrub && Math.abs(parseFloat(hudScrub.value) - value) > 0.01) hudScrub.value = value;
+        const sTime = document.getElementById('studio-time'); if (sTime && Math.abs(parseFloat(sTime.value) - value) > 0.01) sTime.value = value;
+        currentTimeOfDay = value;
+      } else if (paramName === 'solar_irradiance_w_m2') {
+        const el = document.getElementById('studio-irr-val'); if (el) el.innerText = `${Math.round(value)} W/m²`;
+      } else if (paramName === 'cloud_factor') {
+        const el = document.getElementById('studio-cloud-val'); if (el) el.innerText = `${Math.round(value * 100)}%`;
+        currentCloudFactor = value;
+      } else if (paramName === 'wind_speed_m_s') {
+        const el = document.getElementById('studio-wind-val'); if (el) el.innerText = `${value.toFixed(1)} m/s`;
+        const hudW = document.getElementById('hud-wind-val'); if (hudW) hudW.innerText = `${value.toFixed(1)} m/s`;
+        currentWindSpeed = value;
+      } else if (paramName === 'ambient_temperature_c') {
+        const el = document.getElementById('studio-temp-val'); if (el) el.innerText = `${value.toFixed(1)} °C`;
+      } else if (paramName === 'wave_height_m') {
+        const el = document.getElementById('studio-wave-val'); if (el) el.innerText = `${value.toFixed(2)} m`;
+        const elDisp = document.getElementById('studio-wave-disp'); if (elDisp) elDisp.innerText = `${value.toFixed(2)} m`;
+        const hudW = document.getElementById('hud-wave-val'); if (hudW) hudW.innerText = `${value.toFixed(2)} m`;
+        currentWaveHeight = value;
+      } else if (paramName === 'water_temperature_c') {
+        const el = document.getElementById('studio-wtemp-val'); if (el) el.innerText = `${value.toFixed(1)} °C`;
+      } else if (paramName === 'soiling_ratio') {
+        const el = document.getElementById('studio-soiling-val'); if (el) el.innerText = `${Math.round(value * 100)}%`;
+        currentSoilingRatio = value;
+        updatePanelSoilingAppearance(value);
+      } else if (paramName === 'biofouling_ratio') {
+        const el = document.getElementById('studio-bio-val'); if (el) el.innerText = `${Math.round(value * 100)}%`;
+      } else if (paramName === 'curtailment_limit_kw') {
+        const el = document.getElementById('studio-curt-val'); if (el) el.innerText = `${Math.round(value)} kW`;
+      }
+
+      try {
+        await fetch('/api/simulation/weather', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ [paramName]: value }),
+        });
+      } catch (err) {
+        console.error('Failed to apply parameter change:', err);
+      }
+    }
+
+    async function applyPreset(presetName) {
+      try {
+        const res = await fetch(`/api/simulation/weather/preset?name=${presetName}`, { method: 'POST' });
+        const data = await res.json();
+        if (res.ok) {
+          console.log('Applied physical preset:', presetName, data);
+        }
+      } catch (err) {
+        console.error('Preset application error:', err);
+      }
+    }
+
+    async function restoreNaturalEquilibrium() {
+      try {
+        await fetch('/api/simulation/weather', { method: 'DELETE' });
+        const sTime = document.getElementById('studio-time'); if (sTime) sTime.value = 12;
+        const sIrr = document.getElementById('studio-irr'); if (sIrr) sIrr.value = 1000;
+        const sCloud = document.getElementById('studio-cloud'); if (sCloud) sCloud.value = 0;
+        const sWind = document.getElementById('studio-wind'); if (sWind) sWind.value = 4.5;
+        const sTemp = document.getElementById('studio-temp'); if (sTemp) sTemp.value = 28;
+        const sWave = document.getElementById('studio-wave'); if (sWave) sWave.value = 0.10;
+        const sWtemp = document.getElementById('studio-wtemp'); if (sWtemp) sWtemp.value = 22;
+        const sSoil = document.getElementById('studio-soiling'); if (sSoil) sSoil.value = 0;
+        const sBio = document.getElementById('studio-bio'); if (sBio) sBio.value = 0;
+        const sCurt = document.getElementById('studio-curt'); if (sCurt) sCurt.value = 100;
+        updatePanelSoilingAppearance(0.0);
+        setTerrainBiome('canyon');
+      } catch (err) {
+        console.error('Restore equilibrium error:', err);
+      }
+    }
+
+    function setTerrainBiome(biome) {
+      currentBiome = biome;
+      let col1 = 0x0f2b38, col2 = 0x163e4a, hasFog = false, fogCol = 0x94a3b8;
+      if (biome === 'forest') {
+        col1 = 0x064e3b; col2 = 0x065f46;
+      } else if (biome === 'desert') {
+        col1 = 0x78350f; col2 = 0x92400e;
+      } else if (biome === 'mist') {
+        col1 = 0x334155; col2 = 0x475569;
+        hasFog = true;
+      }
+      terrainMeshes.forEach((m, idx) => {
+        if (m.material) m.material.color.setHex(idx % 2 === 0 ? col1 : col2);
+      });
+      if (fullScene) {
+        fullScene.fog = hasFog ? new THREE.FogExp2(fogCol, 0.007) : null;
+      }
+    }
+
+    function updatePanelSoilingAppearance(soilingRatio) {
+      panelMeshes.forEach(p => {
+        if (p.mesh.userData.status === 'NORMAL') {
+          if (soilingRatio > 0.04) {
+            const baseColor = new THREE.Color(COLOR_NORMAL);
+            const dustColor = new THREE.Color(0x92400e);
+            baseColor.lerp(dustColor, Math.min(1.0, soilingRatio * 2.3));
+            p.mesh.material.color.copy(baseColor);
+          } else {
+            p.mesh.material.color.setHex(COLOR_NORMAL);
+          }
+        }
+      });
+    }
+
+    function updateControlStudioHUD(data) {
+      if (!data) return;
+      const hudCond = document.getElementById('hud-env-cond');
+      if (hudCond) {
+        const icon = data.weather_condition === 'STORM' ? '⛈️' :
+                     (data.weather_condition === 'RAIN' ? '🌧️' :
+                     (data.weather_condition === 'HEATWAVE' ? '🔥' :
+                     (data.weather_condition === 'NIGHT' ? '🌌' : '☀️')));
+        hudCond.innerText = `${icon} ${data.weather_condition || 'CLEAR'}`;
+      }
+      const hudWave = document.getElementById('hud-wave-val');
+      if (hudWave && data.wave_height_m != null) hudWave.innerText = `${data.wave_height_m.toFixed(2)} m`;
+      const hudSun = document.getElementById('hud-sun-time');
+      if (hudSun && data.time_of_day_hours != null) {
+        const hrs = Math.floor(data.time_of_day_hours);
+        const mins = Math.floor((data.time_of_day_hours % 1) * 60);
+        hudSun.innerText = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')} UTC`;
+      }
+      const hudWind = document.getElementById('hud-wind-val');
+      if (hudWind && data.wind_speed_m_s != null) hudWind.innerText = `${data.wind_speed_m_s.toFixed(1)} m/s`;
+
+      const cVal = document.getElementById('studio-cond-val');
+      if (cVal) cVal.innerText = data.weather_condition || 'CLEAR';
+      const wVal = document.getElementById('studio-wave-val');
+      if (wVal && data.wave_height_m != null) wVal.innerText = `${data.wave_height_m.toFixed(2)} m`;
+      const wDisp = document.getElementById('studio-wave-disp');
+      if (wDisp && data.wave_height_m != null) wDisp.innerText = `${data.wave_height_m.toFixed(2)} m`;
+      const lVal = document.getElementById('studio-loss-val');
+      if (lVal) {
+        if (data.soiling_ratio > 0.05 || data.biofouling_ratio > 0.05 || data.curtailment_limit_kw) {
+          lVal.innerText = 'Derated';
+          lVal.className = 'font-mono text-amber-400 font-bold';
+        } else {
+          lVal.innerText = 'Nominal';
+          lVal.className = 'font-mono text-emerald-400 font-bold';
+        }
+      }
     }
 
     async function syncLiveReservoirWeather() {
