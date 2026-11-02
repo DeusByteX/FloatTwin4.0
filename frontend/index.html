@@ -66,6 +66,10 @@
       </div>
 
       <div class="flex items-center gap-2">
+        <button onclick="syncLiveReservoirWeather()" id="btn-live-weather" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/30 transition flex items-center gap-1.5" title="Fetch actual real-time microclimate from Omkareshwar Floating Solar Reservoir">
+          <span class="w-2 h-2 rounded-full bg-white live-dot"></span>
+          Live Reservoir Weather
+        </button>
         <button onclick="downloadCSV()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-600/30 transition flex items-center gap-1.5">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
           Export CSV
@@ -904,9 +908,16 @@
     // --- 3D Scene Variables (Three.js) ---
     let miniScene, miniCamera, miniRenderer, miniControls;
     let fullScene, fullCamera, fullRenderer, fullControls;
-    const panelMeshes = []; // Array of { id: 'PANEL_001', mesh: THREE.Mesh, platform: 'A', index: 0 }
+    const panelMeshes = []; // Array of { id: 'PANEL_001', mesh: THREE.Mesh, platform: 'A', index: 0, mat: THREE.Material }
+    const platformObjects = []; // Array of { group: THREE.Group, phase: number }
+    const anemometerRotators = []; // Array of THREE.Group
+    let miniDirLight, fullDirLight;
     let waterMeshMini, waterMeshFull;
+    let starFieldMini, starFieldFull;
     let raycaster, mouse;
+    let currentWindSpeed = 4.5;
+    let currentIrradiance = 1000;
+    let currentTimeOfDay = 12.0;
 
     // --- Colors for Digital Twin Assets ---
     const COLOR_NORMAL = 0x0284c7;  // Deep vibrant blue
@@ -915,73 +926,183 @@
     const COLOR_WARNING = 0xf97316; // Orange
     const COLOR_OFFLINE = 0x64748b; // Slate
 
-    // --- Build Pontoon Array (200 Modules on 4 Platforms) ---
-    function buildSolarFarm3D(scene) {
-      // 1. Water Surface (Large plane)
-      const waterGeo = new THREE.PlaneGeometry(160, 160, 32, 32);
+    // --- Procedural High-Definition Monocrystalline Solar Cell Texture ---
+    function createSolarPanelTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      // Deep dark navy silicon base
+      ctx.fillStyle = '#06172e';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // 6 rows x 10 cols crystalline silicon wafer cells
+      const rows = 6;
+      const cols = 10;
+      const cellW = 512 / cols;
+      const cellH = 512 / rows;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          ctx.fillStyle = '#0b2a59'; // Antireflective silicon
+          ctx.fillRect(c * cellW + 2, r * cellH + 2, cellW - 4, cellH - 4);
+
+          // Sub-micron conductive finger grid lines
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 0.6;
+          ctx.globalAlpha = 0.35;
+          for (let y = r * cellH + 4; y < (r + 1) * cellH - 4; y += 7) {
+            ctx.beginPath();
+            ctx.moveTo(c * cellW + 3, y);
+            ctx.lineTo((c + 1) * cellW - 3, y);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1.0;
+
+          // 3 Silver primary conductor busbars per cell
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1.5;
+          const b1 = c * cellW + cellW * 0.25;
+          const b2 = c * cellW + cellW * 0.50;
+          const b3 = c * cellW + cellW * 0.75;
+          ctx.beginPath();
+          ctx.moveTo(b1, r * cellH + 2); ctx.lineTo(b1, (r + 1) * cellH - 2);
+          ctx.moveTo(b2, r * cellH + 2); ctx.lineTo(b2, (r + 1) * cellH - 2);
+          ctx.moveTo(b3, r * cellH + 2); ctx.lineTo(b3, (r + 1) * cellH - 2);
+          ctx.stroke();
+        }
+      }
+
+      // Silver anodized aluminium outer frame
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, 502, 502);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // --- Build Realistic Floating Solar Farm & Environment ---
+    function buildSolarFarm3D(scene, isFull = false) {
+      // 1. Natural Reservoir Water (Large plane with specular reflection)
+      const waterGeo = new THREE.PlaneGeometry(240, 240, 48, 48);
       const waterMat = new THREE.MeshPhongMaterial({
-        color: 0x0369a1,
-        emissive: 0x082f49,
-        specular: 0x38bdf8,
-        shininess: 90,
+        color: 0x004777,
+        emissive: 0x011b33,
+        specular: 0x7dd3fc,
+        shininess: 120,
         transparent: true,
         opacity: 0.88,
-        wireframe: false,
       });
       const water = new THREE.Mesh(waterGeo, waterMat);
       water.rotation.x = -Math.PI / 2;
       water.position.y = -0.2;
       scene.add(water);
 
-      // 2. Pontoon Platforms (A, B, C, D)
-      // Arranged 2x2 on lake surface
-      const platformOffsets = [
-        { id: 'A', x: -22, z: -15, label: 'Platform A' },
-        { id: 'B', x: 22, z: -15, label: 'Platform B' },
-        { id: 'C', x: -22, z: 15, label: 'Platform C' },
-        { id: 'D', x: 22, z: 15, label: 'Platform D' },
-      ];
+      // 2. Surrounding Mountain Ridges & Reservoir Shoreline
+      const terrainGroup = new THREE.Group();
+      const mtnCount = 32;
+      for (let i = 0; i < mtnCount; i++) {
+        const angle = (i / mtnCount) * Math.PI * 2;
+        const radius = 105 + (i % 4) * 10;
+        const height = 18 + (i % 6) * 6;
+        const mtnGeo = new THREE.ConeGeometry(22 + (i % 3) * 6, height, 6);
+        const mtnMat = new THREE.MeshStandardMaterial({
+          color: i % 2 === 0 ? 0x0f2b38 : 0x163e4a, // Realistic reservoir hills
+          roughness: 0.95,
+          flatShading: true,
+        });
+        const mtn = new THREE.Mesh(mtnGeo, mtnMat);
+        mtn.position.set(Math.cos(angle) * radius, height / 2 - 3, Math.sin(angle) * radius);
+        terrainGroup.add(mtn);
+      }
+      scene.add(terrainGroup);
 
-      const pontoonMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 });
+      // 3. Celestial Starfield (Visible at Dusk & Night)
+      const starGeo = new THREE.BufferGeometry();
+      const starCount = 700;
+      const starPos = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount * 3; i += 3) {
+        starPos[i] = (Math.random() - 0.5) * 320;
+        starPos[i + 1] = 25 + Math.random() * 120;
+        starPos[i + 2] = (Math.random() - 0.5) * 320;
+      }
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, transparent: true, opacity: 0.7 });
+      const starField = new THREE.Points(starGeo, starMat);
+      scene.add(starField);
+
+      // 4. Shared Realistic Materials
+      const panelTexture = createSolarPanelTexture();
       const panelMat = new THREE.MeshStandardMaterial({
-        color: COLOR_NORMAL,
-        metalness: 0.6,
-        roughness: 0.2,
+        map: panelTexture,
+        metalness: 0.5,
+        roughness: 0.25,
       });
+
+      const pontoonMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 }); // Dark HDPE floats
+      const rackMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 }); // Aluminium struts
+      const railingMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.5, roughness: 0.4 }); // Safety yellow
+      const ropeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a }); // Underwater mooring cables
+
+      // 5. Four Modular Floating Platforms (A, B, C, D)
+      const platformOffsets = [
+        { id: 'A', x: -22, z: -15, label: 'Platform A', phase: 0.0 },
+        { id: 'B', x: 22, z: -15, label: 'Platform B', phase: 1.5 },
+        { id: 'C', x: -22, z: 15, label: 'Platform C', phase: 3.0 },
+        { id: 'D', x: 22, z: 15, label: 'Platform D', phase: 4.5 },
+      ];
 
       let panelCounter = 1;
 
       platformOffsets.forEach((pInfo) => {
-        // Platform Float Base (Pontoon)
-        const baseGeo = new THREE.BoxGeometry(32, 0.4, 18);
-        const baseMesh = new THREE.Mesh(baseGeo, pontoonMat);
-        baseMesh.position.set(pInfo.x, 0, pInfo.z);
-        baseMesh.userData = { assetId: `PLATFORM_${pInfo.id}`, type: 'PLATFORM' };
-        scene.add(baseMesh);
+        const platGroup = new THREE.Group();
+        platGroup.position.set(pInfo.x, 0, pInfo.z);
 
-        // 50 Solar Panels per Platform: 5 rows of 10 panels
+        // Pontoon Hollow HDPE Floats Base (Grid of buoyant hollow pontoons)
+        const baseGeo = new THREE.BoxGeometry(32, 0.45, 18);
+        const baseMesh = new THREE.Mesh(baseGeo, pontoonMat);
+        baseMesh.position.set(0, 0, 0);
+        baseMesh.userData = { assetId: `PLATFORM_${pInfo.id}`, type: 'PLATFORM' };
+        platGroup.add(baseMesh);
+
+        // Triangular Mounting Aluminium Racks (5 Rows)
+        for (let r = 0; r < 5; r++) {
+          const rz = -6.0 + r * 2.4;
+          const strutGeo = new THREE.CylinderGeometry(0.06, 0.06, 1.2);
+          for (let sx = -14; sx <= 14; sx += 7) {
+            const strut = new THREE.Mesh(strutGeo, rackMat);
+            strut.position.set(sx, 0.5, rz);
+            strut.rotation.z = 0.1;
+            platGroup.add(strut);
+          }
+        }
+
+        // 50 Solar Panels per Platform (5 rows x 10 panels)
         const rows = 5;
         const cols = 10;
-        const panelW = 2.6;
-        const panelH = 1.6;
-        const spacingX = 2.9;
+        const panelW = 2.65;
+        const panelH = 1.65;
+        const spacingX = 2.95;
         const spacingZ = 2.4;
-        const startX = pInfo.x - ((cols - 1) * spacingX) / 2;
-        const startZ = pInfo.z - ((rows - 1) * spacingZ) / 2;
+        const startX = -((cols - 1) * spacingX) / 2;
+        const startZ = -((rows - 1) * spacingZ) / 2;
 
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
             const pId = `PANEL_${String(panelCounter).padStart(3, '0')}`;
-            const panelGeo = new THREE.BoxGeometry(panelW, 0.1, panelH);
+            const panelGeo = new THREE.BoxGeometry(panelW, 0.08, panelH);
             const mMat = panelMat.clone();
             const pMesh = new THREE.Mesh(panelGeo, mMat);
 
-            // Tilt panel 12 degrees South (around X-axis)
+            // Tilt panel 12 degrees facing South (positive X-tilt)
             pMesh.rotation.x = 0.21;
             const px = startX + c * spacingX;
             const pz = startZ + r * spacingZ;
-            pMesh.position.set(px, 0.6, pz);
+            pMesh.position.set(px, 0.65, pz);
 
             pMesh.userData = {
               assetId: pId,
@@ -991,29 +1112,105 @@
               status: 'NORMAL',
             };
 
-            scene.add(pMesh);
+            platGroup.add(pMesh);
             panelMeshes.push({ id: pId, mesh: pMesh, platform: pInfo.id, index: panelCounter - 1 });
             panelCounter++;
           }
         }
+
+        // Marine Navigation Safety Beacon Light (Corner Flasher)
+        const beaconGeo = new THREE.SphereGeometry(0.2, 12, 12);
+        const beaconMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+        const beacon = new THREE.Mesh(beaconGeo, beaconMat);
+        beacon.position.set(15.5, 0.8, 8.5);
+        platGroup.add(beacon);
+
+        // Mooring cables descending into the lake bed
+        const mooringCorners = [
+          [-15.5, -8.5], [15.5, -8.5], [-15.5, 8.5], [15.5, 8.5]
+        ];
+        mooringCorners.forEach(([mx, mz]) => {
+          const cableGeo = new THREE.CylinderGeometry(0.04, 0.04, 8);
+          const cable = new THREE.Mesh(cableGeo, ropeMat);
+          cable.position.set(mx * 1.05, -3.8, mz * 1.05);
+          cable.rotation.z = mx > 0 ? 0.35 : -0.35;
+          platGroup.add(cable);
+        });
+
+        scene.add(platGroup);
+        platformObjects.push({ group: platGroup, phase: pInfo.phase });
       });
 
-      // 3. Central Inverter Station & Weather Station Mast
-      const invGeo = new THREE.BoxGeometry(4, 2.5, 3);
-      const invMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5 });
+      // 6. Floating Walkway Gangways connecting Platforms & Inverter
+      const walkwayMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+      // Bridge between Plat A and Plat B
+      const bridgeAB = new THREE.Mesh(new THREE.BoxGeometry(16, 0.3, 2), walkwayMat);
+      bridgeAB.position.set(0, 0, -15);
+      scene.add(bridgeAB);
+      // Bridge between Plat C and Plat D
+      const bridgeCD = new THREE.Mesh(new THREE.BoxGeometry(16, 0.3, 2), walkwayMat);
+      bridgeCD.position.set(0, 0, 15);
+      scene.add(bridgeCD);
+      // North-South Central Spine Walkway
+      const bridgeNS = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.3, 32), walkwayMat);
+      bridgeNS.position.set(0, 0, 0);
+      scene.add(bridgeNS);
+
+      // Yellow Safety Railings
+      [-0.9, 0.9].forEach(rx => {
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 32), railingMat);
+        rail.rotation.x = Math.PI / 2;
+        rail.position.set(rx, 0.8, 0);
+        scene.add(rail);
+      });
+
+      // 7. Central Inverter Station (INV_001)
+      const invGeo = new THREE.BoxGeometry(4.5, 2.8, 3.2);
+      const invMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.3 });
       const invMesh = new THREE.Mesh(invGeo, invMat);
-      invMesh.position.set(0, 1.25, 0);
+      invMesh.position.set(0, 1.4, 0);
       invMesh.userData = { assetId: 'INV_001', type: 'INVERTER' };
       scene.add(invMesh);
 
-      // Weather station pole
-      const poleGeo = new THREE.CylinderGeometry(0.1, 0.1, 6);
-      const poleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0 });
+      // Inverter Status LED Beacon
+      const ledGeo = new THREE.SphereGeometry(0.18, 12, 12);
+      const ledMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+      const invLed = new THREE.Mesh(ledGeo, ledMat);
+      invLed.position.set(0, 2.9, 0);
+      scene.add(invLed);
+
+      // 8. Meteorological Weather Mast with Animated Spinning Cup Anemometer
+      const poleGeo = new THREE.CylinderGeometry(0.12, 0.12, 7);
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8 });
       const pole = new THREE.Mesh(poleGeo, poleMat);
-      pole.position.set(0, 3, 3);
+      pole.position.set(0, 3.5, 4.5);
       scene.add(pole);
 
-      return water;
+      // Anemometer 3-cup rotor group
+      const anemometerGroup = new THREE.Group();
+      anemometerGroup.position.set(0, 7.1, 4.5);
+
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.2), poleMat);
+      anemometerGroup.add(hub);
+
+      for (let i = 0; i < 3; i++) {
+        const ang = (i / 3) * Math.PI * 2;
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.6), poleMat);
+        arm.rotation.z = Math.PI / 2;
+        arm.position.set(Math.cos(ang) * 0.3, 0, Math.sin(ang) * 0.3);
+        arm.rotation.y = -ang;
+        anemometerGroup.add(arm);
+
+        const cup = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8, 0, Math.PI), railingMat);
+        cup.position.set(Math.cos(ang) * 0.6, 0, Math.sin(ang) * 0.6);
+        cup.rotation.y = -ang + Math.PI / 2;
+        anemometerGroup.add(cup);
+      }
+
+      scene.add(anemometerGroup);
+      anemometerRotators.push(anemometerGroup);
+
+      return { water, starField };
     }
 
     // --- Init 3D Viewports ---
@@ -1025,11 +1222,11 @@
       const miniContainer = document.getElementById('mini-3d-viewport');
       if (miniContainer) {
         miniScene = new THREE.Scene();
-        miniScene.background = new THREE.Color(0x020617);
+        miniScene.background = new THREE.Color(0x0284c7);
         miniCamera = new THREE.PerspectiveCamera(45, miniContainer.clientWidth / miniContainer.clientHeight, 0.1, 1000);
-        miniCamera.position.set(0, 35, 55);
+        miniCamera.position.set(0, 38, 58);
 
-        miniRenderer = new THREE.WebGLRenderer({ antialias: true });
+        miniRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
         miniRenderer.setSize(miniContainer.clientWidth, miniContainer.clientHeight);
         miniRenderer.setPixelRatio(window.devicePixelRatio);
         miniContainer.appendChild(miniRenderer.domElement);
@@ -1038,16 +1235,17 @@
         miniControls.enableDamping = true;
         miniControls.dampingFactor = 0.05;
 
-        // Lights
-        const ambLight = new THREE.AmbientLight(0xffffff, 0.7);
+        // Dynamic Sunlight & Ambient Sky
+        const ambLight = new THREE.AmbientLight(0xffffff, 0.6);
         miniScene.add(ambLight);
-        const dirLight = new THREE.DirectionalLight(0xffedd5, 1.0);
-        dirLight.position.set(40, 60, 20);
-        miniScene.add(dirLight);
+        miniDirLight = new THREE.DirectionalLight(0xffedd5, 1.2);
+        miniDirLight.position.set(50, 70, 30);
+        miniScene.add(miniDirLight);
 
-        waterMeshMini = buildSolarFarm3D(miniScene);
+        const resMini = buildSolarFarm3D(miniScene, false);
+        waterMeshMini = resMini.water;
+        starFieldMini = resMini.starField;
 
-        // Click detection on mini canvas
         miniRenderer.domElement.addEventListener('click', (e) => on3DClick(e, miniContainer, miniCamera, miniScene));
       }
 
@@ -1055,11 +1253,11 @@
       const fullContainer = document.getElementById('full-3d-viewport');
       if (fullContainer) {
         fullScene = new THREE.Scene();
-        fullScene.background = new THREE.Color(0x020617);
+        fullScene.background = new THREE.Color(0x0284c7);
         fullCamera = new THREE.PerspectiveCamera(45, fullContainer.clientWidth / fullContainer.clientHeight, 0.1, 1000);
-        fullCamera.position.set(0, 45, 70);
+        fullCamera.position.set(0, 48, 75);
 
-        fullRenderer = new THREE.WebGLRenderer({ antialias: true });
+        fullRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
         fullRenderer.setSize(fullContainer.clientWidth, fullContainer.clientHeight);
         fullRenderer.setPixelRatio(window.devicePixelRatio);
         fullContainer.appendChild(fullRenderer.domElement);
@@ -1068,13 +1266,15 @@
         fullControls.enableDamping = true;
         fullControls.dampingFactor = 0.05;
 
-        const ambLight2 = new THREE.AmbientLight(0xffffff, 0.7);
+        const ambLight2 = new THREE.AmbientLight(0xffffff, 0.6);
         fullScene.add(ambLight2);
-        const dirLight2 = new THREE.DirectionalLight(0xffedd5, 1.1);
-        dirLight2.position.set(50, 70, 30);
-        fullScene.add(dirLight2);
+        fullDirLight = new THREE.DirectionalLight(0xffedd5, 1.3);
+        fullDirLight.position.set(60, 80, 40);
+        fullScene.add(fullDirLight);
 
-        waterMeshFull = buildSolarFarm3D(fullScene);
+        const resFull = buildSolarFarm3D(fullScene, true);
+        waterMeshFull = resFull.water;
+        starFieldFull = resFull.starField;
 
         fullRenderer.domElement.addEventListener('click', (e) => on3DClick(e, fullContainer, fullCamera, fullScene));
         fullRenderer.domElement.addEventListener('mousemove', (e) => on3DMouseMove(e, fullContainer, fullCamera, fullScene));
@@ -1176,15 +1376,72 @@
       fullControls.update();
     }
 
-    // --- 3D Animation Loop ---
+    // --- 3D Animation Loop & Physical Microclimate Dynamics ---
     let clock = new THREE.Clock();
     function animate3D() {
       requestAnimationFrame(animate3D);
       const elapsed = clock.getElapsedTime();
 
-      // Gentle water undulation
-      if (waterMeshMini) waterMeshMini.position.y = -0.2 + Math.sin(elapsed * 1.5) * 0.05;
-      if (waterMeshFull) waterMeshFull.position.y = -0.2 + Math.sin(elapsed * 1.5) * 0.05;
+      // 1. Hydrodynamic Platform Buoyancy (Heave, Pitch, Roll with pontoon phase offsets)
+      platformObjects.forEach(p => {
+        p.group.position.y = Math.sin(elapsed * 1.5 + p.phase) * 0.08;
+        p.group.rotation.x = Math.sin(elapsed * 1.1 + p.phase) * 0.007;
+        p.group.rotation.z = Math.cos(elapsed * 1.3 + p.phase) * 0.005;
+      });
+
+      // 2. Weather Mast 3-Cup Anemometer Rotation (Tied to real simulation wind speed)
+      anemometerRotators.forEach(a => {
+        a.rotation.y += (currentWindSpeed * 0.035 + 0.015);
+      });
+
+      // 3. Astronomical Solar Path & Sky Atmosphere Transition
+      const solarAngle = ((currentTimeOfDay - 6.0) / 12.0) * Math.PI;
+      const isDay = currentTimeOfDay >= 5.5 && currentTimeOfDay <= 18.5;
+      const sunX = Math.cos(solarAngle) * 85;
+      const sunY = isDay ? Math.max(2, Math.sin(solarAngle) * 95) : -20;
+      const sunZ = Math.sin(solarAngle * 0.4) * 45;
+
+      if (miniDirLight) miniDirLight.position.set(sunX, sunY, sunZ);
+      if (fullDirLight) fullDirLight.position.set(sunX, sunY, sunZ);
+
+      // Sky Background & Lighting Hue Transitions
+      let skyColor = 0x0284c7; // Midday Azure Blue
+      let sunIntensity = 1.3;
+      let starAlpha = 0.0;
+
+      if (currentTimeOfDay < 5.5 || currentTimeOfDay > 19.5) {
+        // Deep Night / Celestial Cosmos
+        skyColor = 0x020617;
+        sunIntensity = 0.08;
+        starAlpha = 0.85;
+      } else if (currentTimeOfDay >= 5.5 && currentTimeOfDay < 7.5) {
+        // Dawn / Sunrise Golden Hue
+        skyColor = 0xd97706;
+        sunIntensity = 0.65;
+        starAlpha = 0.35;
+      } else if (currentTimeOfDay >= 17.5 && currentTimeOfDay <= 19.5) {
+        // Twilight / Sunset Crimson Amber
+        skyColor = 0x831843;
+        sunIntensity = 0.55;
+        starAlpha = 0.45;
+      } else {
+        // Clear Day Sun
+        skyColor = 0x0284c7;
+        sunIntensity = Math.max(0.4, Math.sin(solarAngle) * 1.35);
+        starAlpha = 0.0;
+      }
+
+      if (miniScene) miniScene.background.setHex(skyColor);
+      if (fullScene) fullScene.background.setHex(skyColor);
+      if (miniDirLight) miniDirLight.intensity = sunIntensity;
+      if (fullDirLight) fullDirLight.intensity = sunIntensity;
+
+      if (starFieldMini && starFieldMini.material) starFieldMini.material.opacity = starAlpha;
+      if (starFieldFull && starFieldFull.material) starFieldFull.material.opacity = starAlpha;
+
+      // 4. Reservoir Water Undulation
+      if (waterMeshMini) waterMeshMini.position.y = -0.2 + Math.sin(elapsed * 1.4) * 0.05;
+      if (waterMeshFull) waterMeshFull.position.y = -0.2 + Math.sin(elapsed * 1.4) * 0.05;
 
       if (miniControls) miniControls.update();
       if (fullControls) fullControls.update();
@@ -1299,6 +1556,11 @@
 
       drawWaveform('overview-chart');
       drawWaveform('telemetry-chart');
+
+      // Update global microclimate dynamics for 3D engine
+      if (data.wind_speed_m_s != null) currentWindSpeed = data.wind_speed_m_s;
+      if (data.solar_irradiance_w_m2 != null) currentIrradiance = data.solar_irradiance_w_m2;
+      if (data.time_of_day_hours != null) currentTimeOfDay = data.time_of_day_hours;
 
       // Update 3D Panel Colors from Faults
       update3DPanelColors(data.active_faults);
@@ -1555,6 +1817,29 @@
 
     async function clearWeather() {
       await fetch('/api/simulation/weather', { method: 'DELETE' });
+    }
+
+    async function syncLiveReservoirWeather() {
+      const btn = document.getElementById('btn-live-weather');
+      const originalHTML = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.innerHTML = `<span class="animate-pulse">🛰️ Fetching Live Sat...</span>`;
+      }
+      try {
+        const res = await fetch('/api/simulation/weather/live', { method: 'POST' });
+        const data = await res.json();
+        if (res.ok && data.status === 'success') {
+          const lv = data.live_data;
+          alert(`🛰️ Live Omkareshwar Reservoir Weather Synchronized!\n\n• Location: ${data.location}\n• Irradiance: ${lv.solar_irradiance_w_m2} W/m²\n• Ambient Temp: ${lv.ambient_temperature_c} °C\n• Wind Speed: ${lv.wind_speed_m_s} m/s\n• Relative Humidity: ${lv.relative_humidity_pct}%\n• Cloud Cover: ${lv.cloud_cover_pct}%\n\nThe 3D Digital Twin solar engine & microclimate have synchronized with real-world reservoir satellite telemetry.`);
+        } else {
+          alert('Failed to connect to Open-Meteo live satellite weather API: ' + (data.detail || 'Network error'));
+        }
+      } catch (err) {
+        console.error('Live weather sync failed:', err);
+        alert('Live weather sync error: ' + err.message);
+      } finally {
+        if (btn) btn.innerHTML = originalHTML;
+      }
     }
 
     // --- ML & Research Polling ---
