@@ -2224,7 +2224,6 @@
         miniScene.background = new THREE.Color(0x0284c7);
         miniCamera = new THREE.PerspectiveCamera(45, miniContainer.clientWidth / miniContainer.clientHeight, 0.1, 1000);
         miniCamera.position.set(-55, 52, 60);
-        miniControls.target.set(10, 0, -8);
 
         miniRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
         miniRenderer.setSize(miniContainer.clientWidth, miniContainer.clientHeight);
@@ -2238,6 +2237,7 @@
         miniControls = new THREE.OrbitControls(miniCamera, miniRenderer.domElement);
         miniControls.enableDamping = true;
         miniControls.dampingFactor = 0.05;
+        miniControls.target.set(10, 0, -8);
 
         // Dynamic Sunlight & Ambient Sky
         const ambLight = new THREE.AmbientLight(0xffffff, 0.6);
@@ -2261,7 +2261,6 @@
         fullScene.background = new THREE.Color(0x0284c7);
         fullCamera = new THREE.PerspectiveCamera(45, fullContainer.clientWidth / fullContainer.clientHeight, 0.1, 1000);
         fullCamera.position.set(-68, 62, 74);
-        fullControls.target.set(12, 0, -10);
 
         fullRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
         fullRenderer.setSize(fullContainer.clientWidth, fullContainer.clientHeight);
@@ -2275,6 +2274,7 @@
         fullControls = new THREE.OrbitControls(fullCamera, fullRenderer.domElement);
         fullControls.enableDamping = true;
         fullControls.dampingFactor = 0.05;
+        fullControls.target.set(12, 0, -10);
 
         const ambLight2 = new THREE.AmbientLight(0xffffff, 0.6);
         fullScene.add(ambLight2);
@@ -3452,14 +3452,21 @@
 
     // --- Initialization ---
     window.addEventListener('DOMContentLoaded', () => {
-      init3D();
-      connectWebSockets();
+      // 1. Diagnostics & live telemetry checks first
       checkPipelineHealth();
       setInterval(checkPipelineHealth, 2500);
+      connectWebSockets();
       setInterval(pollMLData, 3000);
       pollMLData();
       setInterval(pollCrewData, 2500);
       pollCrewData();
+
+      // 2. Initialize 3D Graphics Engine with error protection
+      try {
+        init3D();
+      } catch (err) {
+        console.error('3D initialization error:', err);
+      }
     });
   </script>
 </body>
