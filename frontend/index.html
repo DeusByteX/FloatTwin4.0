@@ -1507,48 +1507,20 @@
     }
 
     // --- 3D Celestial Models: Photorealistic Sun & Moon ---
-    function createSolarCoronaTexture() {
+    function createNaturalSunHaloTexture() {
       const canvas = document.createElement('canvas');
       canvas.width = 256;
       canvas.height = 256;
       const ctx = canvas.getContext('2d');
       const grad = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-      grad.addColorStop(0.0, '#ffffff');
-      grad.addColorStop(0.12, 'rgba(255, 250, 220, 0.96)');
-      grad.addColorStop(0.28, 'rgba(251, 191, 36, 0.78)');
-      grad.addColorStop(0.55, 'rgba(245, 158, 11, 0.35)');
-      grad.addColorStop(0.80, 'rgba(217, 119, 6, 0.12)');
-      grad.addColorStop(1.0, 'rgba(180, 83, 9, 0)');
+      grad.addColorStop(0.0, 'rgba(255, 255, 255, 0.95)');
+      grad.addColorStop(0.20, 'rgba(255, 252, 235, 0.75)');
+      grad.addColorStop(0.45, 'rgba(254, 243, 199, 0.35)');
+      grad.addColorStop(0.70, 'rgba(253, 230, 138, 0.12)');
+      grad.addColorStop(0.90, 'rgba(251, 191, 36, 0.03)');
+      grad.addColorStop(1.0, 'rgba(245, 158, 11, 0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 256, 256);
-      return new THREE.CanvasTexture(canvas);
-    }
-
-    function createSolarStreakTexture() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 64;
-      const ctx = canvas.getContext('2d');
-      
-      const grad = ctx.createLinearGradient(0, 32, 512, 32);
-      grad.addColorStop(0.0, 'rgba(255, 237, 213, 0)');
-      grad.addColorStop(0.35, 'rgba(254, 215, 170, 0.18)');
-      grad.addColorStop(0.48, 'rgba(255, 255, 255, 0.85)');
-      grad.addColorStop(0.50, '#ffffff');
-      grad.addColorStop(0.52, 'rgba(255, 255, 255, 0.85)');
-      grad.addColorStop(0.65, 'rgba(186, 230, 253, 0.18)');
-      grad.addColorStop(1.0, 'rgba(255, 237, 213, 0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 512, 64);
-
-      ctx.globalCompositeOperation = 'destination-in';
-      const vGrad = ctx.createLinearGradient(256, 0, 256, 64);
-      vGrad.addColorStop(0.0, 'rgba(0,0,0,0)');
-      vGrad.addColorStop(0.5, 'rgba(0,0,0,1)');
-      vGrad.addColorStop(1.0, 'rgba(0,0,0,0)');
-      ctx.fillStyle = vGrad;
-      ctx.fillRect(0, 0, 512, 64);
-
       return new THREE.CanvasTexture(canvas);
     }
 
@@ -1556,54 +1528,26 @@
       const sunGroup = new THREE.Group();
       sunGroup.name = 'CelestialSun';
 
-      // 1. Incandescent Solar Core (Blinding golden white-hot emitter)
-      const coreGeo = new THREE.SphereGeometry(8.5, 32, 32);
+      // 1. Clean Incandescent Natural Sun Disc (Crisp, blinding white-hot solar orb)
+      const coreGeo = new THREE.SphereGeometry(5.8, 32, 32);
       const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
       const core = new THREE.Mesh(coreGeo, coreMat);
       sunGroup.add(core);
       sunGroup.coreMesh = core;
 
-      const coronaTex = createSolarCoronaTexture();
-      const streakTex = createSolarStreakTexture();
-
-      // 2. Photosphere Inner Glow Shell Quad (Smooth non-polygonal bloom)
-      const coronaMat = new THREE.MeshBasicMaterial({
-        map: coronaTex,
+      // 2. Compact Soft Atmospheric Halo (Subtle natural glow that smoothly dissolves into the sky)
+      const haloTex = createNaturalSunHaloTexture();
+      const haloMat = new THREE.MeshBasicMaterial({
+        map: haloTex,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.75,
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
-      const coronaQuad = new THREE.Mesh(new THREE.PlaneGeometry(130, 130), coronaMat);
-      sunGroup.add(coronaQuad);
-      sunGroup.coronaQuad = coronaQuad;
-
-      // 3. Diffused Outer Solar Atmospheric Bloom Quad
-      const bloomMat = new THREE.MeshBasicMaterial({
-        map: coronaTex,
-        transparent: true,
-        opacity: 0.22,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      });
-      const bloomQuad = new THREE.Mesh(new THREE.PlaneGeometry(280, 280), bloomMat);
-      sunGroup.add(bloomQuad);
-      sunGroup.bloomQuad = bloomQuad;
-
-      // 4. Optical Anamorphic Glare Streak Quad
-      const streakMat = new THREE.MeshBasicMaterial({
-        map: streakTex,
-        transparent: true,
-        opacity: 0.48,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      });
-      const streakQuad = new THREE.Mesh(new THREE.PlaneGeometry(380, 22), streakMat);
-      sunGroup.add(streakQuad);
-      sunGroup.streakQuad = streakQuad;
+      const haloQuad = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), haloMat);
+      sunGroup.add(haloQuad);
+      sunGroup.haloQuad = haloQuad;
 
       return sunGroup;
     }
@@ -3315,16 +3259,16 @@
           fullSunMesh.position.set(sunX, sunY, sunZ);
           if (fullCamera) fullSunMesh.lookAt(fullCamera.position);
 
-          // Atmospheric sunset/sunrise warm redshift on sun core & streak
+          // Natural atmospheric sunset/sunrise warm tint on clean sun disc & halo
           if (sunY < 45 && fullSunMesh.coreMesh) {
             const sunsetT = Math.max(0, 1.0 - (sunY / 45));
-            fullSunMesh.coreMesh.material.color.setRGB(1.0, 1.0 - sunsetT * 0.45, 1.0 - sunsetT * 0.75);
-            if (fullSunMesh.streakQuad) {
-              fullSunMesh.streakQuad.scale.set(1.0 + sunsetT * 0.35, 1.0 + sunsetT * 0.5, 1.0);
+            fullSunMesh.coreMesh.material.color.setRGB(1.0, 1.0 - sunsetT * 0.35, 1.0 - sunsetT * 0.70);
+            if (fullSunMesh.haloQuad) {
+              fullSunMesh.haloQuad.material.color.setRGB(1.0, 1.0 - sunsetT * 0.25, 1.0 - sunsetT * 0.60);
             }
           } else if (fullSunMesh.coreMesh) {
             fullSunMesh.coreMesh.material.color.setRGB(1.0, 1.0, 1.0);
-            if (fullSunMesh.streakQuad) fullSunMesh.streakQuad.scale.set(1.0, 1.0, 1.0);
+            if (fullSunMesh.haloQuad) fullSunMesh.haloQuad.material.color.setRGB(1.0, 1.0, 1.0);
           }
         } else {
           fullSunMesh.visible = false;
