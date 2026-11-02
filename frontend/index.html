@@ -99,110 +99,67 @@
   </div>
 
   <!-- Top Navigation Bar -->
-  <header class="bg-slate-900/95 backdrop-blur border-b border-slate-800 sticky top-0 z-50 px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+  <header class="bg-slate-900/95 backdrop-blur border-b border-slate-800 sticky top-0 z-50 px-6 py-2.5 flex flex-wrap items-center justify-between gap-4">
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-indigo-600 flex items-center justify-center font-black text-white text-lg shadow-lg shadow-blue-500/20">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-indigo-600 flex items-center justify-center font-black text-white text-base shadow-lg shadow-blue-500/20">
         FT
       </div>
       <div>
         <div class="flex items-center gap-2">
-          <span class="font-extrabold tracking-tight text-lg text-white">FloatTwin 4.0</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">3D DIGITAL TWIN</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">AI & SCADA</span>
+          <span class="font-extrabold tracking-tight text-white text-base">FloatTwin 4.0</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">DIGITAL TWIN</span>
         </div>
-        <p class="text-xs text-slate-400">100 kWp Floating Solar PV Farm &bull; Cyber-Physical Asset Synchronization</p>
+        <p class="text-[11px] text-slate-400">100 kWp Cyber-Physical Solar PV Platform</p>
       </div>
     </div>
 
-    <!-- Live Telemetry Status Pills -->
+    <!-- Center Live System Status -->
     <div class="flex items-center gap-3 text-xs">
-      <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 px-3 py-1.5 rounded-lg">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 live-dot" id="ws-dot"></span>
+      <!-- Clickable Preflight Pipeline Health Badge -->
+      <div onclick="showPreflightModal()" id="pipe-overall-badge" class="flex items-center gap-2 bg-slate-800/80 hover:bg-slate-700/80 border border-emerald-500/30 px-3 py-1.5 rounded-xl cursor-pointer transition text-xs shadow-sm" title="Click to view full service diagnostic connection report">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>
+        <span class="text-emerald-300 font-bold">All Systems Online</span>
+        <span class="text-slate-400 font-mono text-[11px] hidden sm:inline">(FastAPI • MQTT • Node-RED)</span>
+      </div>
+
+      <!-- Live Stream Indicator -->
+      <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 px-3 py-1.5 rounded-xl">
+        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 live-dot" id="ws-dot"></span>
         <span class="text-slate-300 font-medium">Telemetry:</span>
-        <span class="font-bold text-emerald-400 font-mono" id="ws-status">LIVE STREAM</span>
+        <span class="font-bold text-cyan-300 font-mono" id="ws-status">LIVE 1 Hz</span>
       </div>
 
-      <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 px-3 py-1.5 rounded-lg">
-        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 live-dot" id="twin-sync-dot"></span>
-        <span class="text-slate-300 font-medium">Twin Health:</span>
-        <span class="font-bold text-cyan-300 font-mono" id="twin-health-badge">100.0% (Excellent)</span>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <button onclick="syncLiveReservoirWeather()" id="btn-live-weather" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/30 transition flex items-center gap-1.5" title="Fetch actual real-time microclimate from Omkareshwar Floating Solar Reservoir">
-          <span class="w-2 h-2 rounded-full bg-white live-dot"></span>
-          Live Reservoir Weather
+      <!-- Quick Action Buttons -->
+      <div class="flex items-center gap-1.5">
+        <button onclick="syncLiveReservoirWeather()" id="btn-live-weather" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1" title="Fetch actual real-time microclimate">
+          <span>🌦️</span> <span class="hidden md:inline">Live Weather</span>
         </button>
-        <button onclick="downloadCSV()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-600/30 transition flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          Export CSV
+        <button onclick="downloadCSV()" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1" title="Export Telemetry CSV">
+          <span>📥</span> <span class="hidden md:inline">Export</span>
         </button>
-        <button onclick="printReport()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/30 transition flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-          Print PDF
-        </button>
-        <a href="/docs" target="_blank" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-          REST API
+        <a href="http://127.0.0.1:1880/ui/" target="_blank" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-950/40 hover:bg-blue-900/60 text-blue-300 border border-blue-800/40 transition flex items-center gap-1" title="Open Node-RED Industrial SCADA">
+          <span>📊</span> <span class="hidden md:inline">SCADA</span>
         </a>
       </div>
     </div>
   </header>
 
-  <!-- Comprehensive End-to-End System Connectivity Pipeline Bar -->
-  <div id="pipeline-health-banner" class="bg-slate-900/90 border-b border-slate-800/80 px-6 py-1.5 flex flex-wrap items-center justify-between text-[11px] gap-2">
-    <div class="flex items-center gap-2.5">
-      <span class="text-slate-400 font-semibold tracking-wider uppercase text-[10px] flex items-center gap-1.5">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span> Pipeline Status:
-      </span>
-      
-      <!-- 1. FastAPI -->
-      <div id="pipe-fastapi" class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-mono" title="FastAPI Physics Engine (Port 8000)">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-        <span>FastAPI Core:</span>
-        <span id="pipe-fastapi-val" class="font-bold">ONLINE (8000)</span>
-      </div>
-
-      <!-- 2. MQTT Broker -->
-      <div id="pipe-mqtt" class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-mono" title="Industrial MQTT Broker (Port 1883)">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-        <span>MQTT Broker:</span>
-        <span id="pipe-mqtt-val" class="font-bold">CONNECTED (1883)</span>
-      </div>
-
-      <!-- 3. Node-RED -->
-      <div id="pipe-nodered" class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-mono" title="Node-RED Industrial Gateway (Port 1880)">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-        <span>Node-RED:</span>
-        <span id="pipe-nodered-val" class="font-bold">CONNECTED (1880)</span>
-      </div>
-
-      <!-- 4. Digital Twin Engine -->
-      <div id="pipe-twin" class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 font-mono" title="Cyber-Physical Digital Twin State Engine">
-        <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-        <span>Twin State:</span>
-        <span id="pipe-twin-val" class="font-bold">SYNCHRONIZED</span>
-      </div>
-    </div>
-
-    <div class="flex items-center gap-3">
-      <span id="pipe-overall-badge" class="px-2 py-0.5 rounded-full font-bold text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-        <svg class="w-3 h-3 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-        ALL SYSTEMS CONNECTED
-      </span>
-      <button onclick="showPreflightModal()" class="text-slate-400 hover:text-slate-200 transition text-[10px] underline" title="Re-test all service socket connections">Connection Details</button>
-      <a href="http://127.0.0.1:1880/ui/" target="_blank" class="text-blue-400 hover:text-blue-300 transition text-[10px] flex items-center gap-1 bg-blue-950/40 border border-blue-800/40 px-2 py-0.5 rounded" title="Open Node-RED Web Dashboard">
-        <span>Node-RED SCADA</span>
-        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-      </a>
-    </div>
+  <!-- Hidden elements kept for JS compatibility -->
+  <div style="display:none;">
+    <span id="twin-sync-dot"></span>
+    <span id="twin-health-badge"></span>
+    <div id="pipe-fastapi"><span id="pipe-fastapi-val"></span></div>
+    <div id="pipe-mqtt"><span id="pipe-mqtt-val"></span></div>
+    <div id="pipe-nodered"><span id="pipe-nodered-val"></span></div>
+    <div id="pipe-twin"><span id="pipe-twin-val"></span></div>
   </div>
 
   <!-- Industrial Tab Navigation Bar -->
   <nav class="bg-slate-900 border-b border-slate-800 px-6 py-1.5 flex items-center gap-2 overflow-x-auto text-xs font-semibold">
-    <button onclick="switchTab('overview')" id="tab-btn-overview" class="tab-btn px-3 py-1.5 rounded-lg text-cyan-400 bg-cyan-950/60 border border-cyan-500/30 transition flex items-center gap-1.5">
+    <button onclick="switchTab('overview')" id="tab-btn-overview" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
       <span>🌟</span> Overview
     </button>
-    <button onclick="switchTab('3d-twin')" id="tab-btn-3d-twin" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
+    <button onclick="switchTab('3d-twin')" id="tab-btn-3d-twin" class="tab-btn px-3 py-1.5 rounded-lg text-cyan-400 bg-cyan-950/60 border border-cyan-500/30 transition flex items-center gap-1.5 font-bold">
       <span>🌐</span> 3D Digital Twin
     </button>
     <button onclick="switchTab('telemetry')" id="tab-btn-telemetry" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
@@ -223,9 +180,7 @@
     <button onclick="switchTab('experiments')" id="tab-btn-experiments" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
       <span>🧪</span> Scenarios
     </button>
-    <button onclick="switchTab('crew')" id="tab-btn-crew" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
-      <span class="flex items-center gap-1.5">👷 Operations Crew <span class="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">5</span></span>
-    </button>
+    
     <button onclick="switchTab('reports')" id="tab-btn-reports" class="tab-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
       <span>📄</span> Executive Reports
     </button>
@@ -268,7 +223,7 @@
     <!-- =================================================================== -->
     <!-- TAB 1: OVERVIEW DASHBOARD                                           -->
     <!-- =================================================================== -->
-    <div id="tab-overview" class="tab-content space-y-6">
+    <div id="tab-overview" class="tab-content hidden space-y-6">
       
       <!-- 10 Primary SCADA Telemetry KPI Cards -->
       <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5">
@@ -491,7 +446,7 @@
     <!-- =================================================================== -->
     <!-- TAB 2: FULL INTERACTIVE 3D DIGITAL TWIN                             -->
     <!-- =================================================================== -->
-    <div id="tab-3d-twin" class="tab-content hidden space-y-4">
+    <div id="tab-3d-twin" class="tab-content space-y-4">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
         
         <!-- Controls & Camera Preset Bar -->
@@ -540,28 +495,25 @@
           </div>
         </div>
 
-        <!-- 3D Large Viewport -->
-        <div id="full-3d-viewport" class="relative w-full h-[580px] bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 shadow-inner">
+        <!-- 3D Large Viewport (Clean & Spacious) -->
+        <div id="full-3d-viewport" class="relative w-full h-[620px] bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
           <!-- Canvas attached by JS -->
           <div id="hover-tooltip" class="absolute pointer-events-none hidden bg-slate-900/90 backdrop-blur border border-cyan-500/40 px-3 py-1.5 rounded-lg text-xs shadow-xl z-20">
             <span id="tooltip-text" class="font-bold text-cyan-300"></span>
           </div>
 
-          <!-- Top floating real-time environment HUD -->
-          <div class="absolute top-4 left-4 bg-slate-900/90 backdrop-blur border border-slate-800 px-4 py-2 rounded-xl text-xs flex items-center gap-3 z-10 shadow-lg text-slate-300">
-            <span class="flex items-center gap-1.5 font-bold text-cyan-400" id="hud-env-cond">☀️ CLEAR</span>
-            <span class="text-slate-600">|</span>
-            <span class="flex items-center gap-1">🌊 Waves: <b id="hud-wave-val" class="text-blue-400 font-mono">0.10 m</b></span>
-            <span class="text-slate-600">|</span>
-            <span class="flex items-center gap-1">☀️ Sun: <b id="hud-sun-time" class="text-amber-400 font-mono">12:00 UTC</b></span>
-            <span class="text-slate-600">|</span>
-            <span class="flex items-center gap-1">💨 Wind: <b id="hud-wind-val" class="text-teal-400 font-mono">4.5 m/s</b></span>
+          <!-- Sleek Top-Right Celestial & Atmosphere Floating Pill -->
+          <div class="absolute top-4 right-4 bg-slate-900/80 backdrop-blur-md border border-slate-800/80 px-3.5 py-1.5 rounded-full text-xs flex items-center gap-3 z-10 shadow-lg text-slate-300">
+            <span class="font-bold text-amber-300 flex items-center gap-1" id="hud-env-cond">☀️ 12:00</span>
+            <input type="range" id="hud-sun-scrubber" min="0" max="24" step="0.25" value="12" oninput="onStudioParamChange('time_of_day_hours', parseFloat(this.value))" class="w-28 accent-amber-500" title="Drag to adjust sun position and time of day">
+            <span id="hud-sun-time" class="font-mono text-amber-400 font-bold text-[11px]">12:00 UTC</span>
           </div>
 
-          <!-- Top-right Quick Sun Scrubber -->
-          <div class="absolute top-4 right-4 bg-slate-900/90 backdrop-blur border border-slate-800 px-3 py-1.5 rounded-xl text-xs flex items-center gap-2 z-10 shadow-lg">
-            <span class="text-[11px] text-amber-300 font-bold">☀️ Sun Arc:</span>
-            <input type="range" id="hud-sun-scrubber" min="0" max="24" step="0.25" value="12" oninput="onStudioParamChange('time_of_day_hours', parseFloat(this.value))" class="w-32 accent-amber-500" title="Scrub celestial sun position across the sky">
+          <!-- Bottom-Right Clean Asset Status Legend -->
+          <div class="absolute bottom-4 right-4 bg-slate-900/75 backdrop-blur-md border border-slate-800/80 px-3 py-1.5 rounded-full text-[11px] flex items-center gap-3 z-10 shadow-lg text-slate-300">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-cyan-500"></span> Normal</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Shaded</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Fault</span>
           </div>
 
           <!-- Bottom Floating FLIR Thermal IR Calibration HUD -->
@@ -573,7 +525,6 @@
               </span>
               <span id="flir-spot-temp" class="font-mono text-cyan-300 bg-slate-950 px-2 py-0.5 rounded border border-cyan-500/30">Spot: 42.8°C</span>
             </div>
-            <!-- Ironbow false-color gradient -->
             <div class="w-72 h-3.5 rounded-full bg-gradient-to-r from-[#030227] via-[#40046b] via-[#871a80] via-[#c23b56] via-[#f17a29] via-[#f7d451] to-[#ffffff] border border-slate-700 shadow-inner"></div>
             <div class="flex justify-between text-[10px] font-mono font-bold text-slate-300">
               <span class="text-indigo-400">20°C Ambient</span>
@@ -582,138 +533,88 @@
               <span class="text-rose-400">85°C Hotspot</span>
             </div>
           </div>
+        </div>
 
-          <!-- Bottom floating legend on 3D view -->
-          <div class="absolute bottom-4 left-4 bg-slate-900/90 backdrop-blur border border-slate-800 px-4 py-2 rounded-xl text-xs flex items-center gap-4 z-10 shadow-lg">
-            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span> Nominal (100% Wp)</span>
-            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500"></span> Shaded (Derated)</span>
-            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500"></span> Failed (0 W)</span>
-            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-500"></span> Offline</span>
+        <!-- Clean Quick Environment & Physical Scenarios Bar -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-slate-400 font-bold uppercase text-[10px] tracking-wider">Quick Presets:</span>
+            <button onclick="applyPreset('clear_noon')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition font-medium flex items-center gap-1">☀️ Clear Noon</button>
+            <button onclick="applyPreset('golden_sunset')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition font-medium flex items-center gap-1">🌅 Dawn Sunrise</button>
+            <button onclick="applyPreset('starry_midnight')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 transition font-medium flex items-center gap-1">🌌 Night & Moon</button>
+            <button onclick="applyPreset('monsoon_storm')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 transition font-medium flex items-center gap-1">🌧️ Monsoon Rain</button>
+            <button onclick="applyPreset('summer_heatwave')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 transition font-medium flex items-center gap-1">🔥 Summer Heat</button>
+            <button onclick="restoreNaturalEquilibrium()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition font-medium flex items-center gap-1" title="Restore default physical state">🔄 Reset</button>
+          </div>
+
+          <!-- Quick Telemetry Badges -->
+          <div class="flex items-center gap-3 font-mono text-[11px]">
+            <div class="bg-slate-950 px-3 py-1 rounded-lg border border-slate-800">
+              <span class="text-slate-500">Irradiance:</span> <span id="studio-irr-val" class="text-amber-400 font-bold">1000 W/m²</span>
+            </div>
+            <div class="bg-slate-950 px-3 py-1 rounded-lg border border-slate-800">
+              <span class="text-slate-500">Wind:</span> <span id="studio-wind-val" class="text-teal-400 font-bold">4.5 m/s</span>
+            </div>
+            <div class="bg-slate-950 px-3 py-1 rounded-lg border border-slate-800">
+              <span class="text-slate-500">Temp:</span> <span id="studio-temp-val" class="text-rose-400 font-bold">28.0 °C</span>
+            </div>
           </div>
         </div>
 
-        <!-- Interactive Surroundings & Digital Twin Environmental Control Studio -->
-        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+        <!-- Clean Collapsible Fine-Tuning Drawer -->
+        <details class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3.5 text-xs text-slate-300 transition group">
+          <summary class="cursor-pointer font-bold text-slate-400 hover:text-slate-200 flex items-center justify-between select-none">
+            <span class="flex items-center gap-2"><span>⚙️</span> Advanced Physical Parameters & Sliders</span>
+            <span class="text-[10px] text-slate-500 uppercase tracking-widest font-mono group-open:hidden">+ Expand</span>
+            <span class="text-[10px] text-slate-500 uppercase tracking-widest font-mono hidden group-open:inline">- Collapse</span>
+          </summary>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-3 mt-2 border-t border-slate-800/60 text-xs">
             <div>
-              <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                <span class="text-amber-400">🎛️ Surroundings & Physical Digital Twin Control Studio</span>
-                <span class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">PHYSICS-GROUNDED CONTROLS</span>
-              </h3>
-              <p class="text-xs text-slate-400">Control surroundings, weather, hydrodynamics, and asset degradation — all telemetry responds according to the digital twin's physical mathematical models.</p>
+              <label class="text-[11px] text-slate-400 block mb-1">Time of Day:</label>
+              <input type="range" id="studio-time" min="0" max="24" step="0.25" value="12" oninput="onStudioParamChange('time_of_day_hours', parseFloat(this.value))" class="w-full accent-amber-500">
+              <span id="studio-time-val" class="font-mono text-amber-400 text-[10px]">12:00 UTC</span>
             </div>
-            <button onclick="restoreNaturalEquilibrium()" class="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5 shadow-sm">
-              <span>🔄 Restore Natural Equilibrium</span>
-            </button>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Direct Irradiance:</label>
+              <input type="range" id="studio-irr" min="0" max="1200" step="25" value="1000" oninput="onStudioParamChange('solar_irradiance_w_m2', parseFloat(this.value))" class="w-full accent-amber-500">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Cloud Cover:</label>
+              <input type="range" id="studio-cloud" min="0" max="1" step="0.05" value="0" oninput="onStudioParamChange('cloud_factor', parseFloat(this.value))" class="w-full accent-cyan-500">
+              <span id="studio-cloud-val" class="font-mono text-cyan-400 text-[10px]">0%</span>
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Wind Speed:</label>
+              <input type="range" id="studio-wind" min="0" max="20" step="0.5" value="4.5" oninput="onStudioParamChange('wind_speed_m_s', parseFloat(this.value))" class="w-full accent-teal-500">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Ambient Air Temp:</label>
+              <input type="range" id="studio-temp" min="15" max="48" step="1" value="28" oninput="onStudioParamChange('ambient_temperature_c', parseFloat(this.value))" class="w-full accent-rose-500">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Wave Height:</label>
+              <input type="range" id="studio-wave" min="0.04" max="1.50" step="0.05" value="0.10" oninput="onStudioParamChange('wave_height_m', parseFloat(this.value))" class="w-full accent-blue-500">
+              <span id="studio-wave-val" class="hidden"></span>
+              <span id="studio-wave-disp" class="hidden"></span>
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Panel Dust/Soiling:</label>
+              <input type="range" id="studio-soiling" min="0" max="0.40" step="0.02" value="0" oninput="onStudioParamChange('soiling_ratio', parseFloat(this.value))" class="w-full accent-yellow-500">
+              <span id="studio-soiling-val" class="font-mono text-yellow-400 text-[10px]">0%</span>
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Water Cooling Temp:</label>
+              <input type="range" id="studio-wtemp" min="10" max="38" step="0.5" value="22" oninput="onStudioParamChange('water_temperature_c', parseFloat(this.value))" class="w-full accent-sky-500">
+              <span id="studio-wtemp-val" class="hidden"></span>
+              <span id="studio-bio-val" class="hidden"></span>
+              <span id="studio-curt-val" class="hidden"></span>
+              <span id="studio-loss-val" class="hidden"></span>
+              <span id="studio-cond-val" class="hidden"></span>
+              <span id="hud-wave-val" class="hidden"></span>
+              <span id="hud-wind-val" class="hidden"></span>
+            </div>
           </div>
-
-          <!-- Quick Scenario Presets Bar -->
-          <div class="flex items-center gap-2 flex-wrap text-xs bg-slate-900 p-3 rounded-xl border border-slate-800">
-            <span class="text-slate-400 font-bold uppercase text-[10px]">Physical Scenarios:</span>
-            <button onclick="applyPreset('clear_noon')" class="px-2.5 py-1 rounded-lg bg-emerald-900/50 hover:bg-emerald-800 text-emerald-300 border border-emerald-700/50 transition font-medium">☀️ Peak Clear Noon</button>
-            <button onclick="applyPreset('monsoon_storm')" class="px-2.5 py-1 rounded-lg bg-blue-900/50 hover:bg-blue-800 text-blue-300 border border-blue-700/50 transition font-medium">🌧️ Monsoon Storm</button>
-            <button onclick="applyPreset('summer_heatwave')" class="px-2.5 py-1 rounded-lg bg-rose-900/50 hover:bg-rose-800 text-rose-300 border border-rose-700/50 transition font-medium">🔥 Summer Heatwave</button>
-            <button onclick="applyPreset('golden_sunset')" class="px-2.5 py-1 rounded-lg bg-amber-900/50 hover:bg-amber-800 text-amber-300 border border-amber-700/50 transition font-medium">🌇 Golden Sunset</button>
-            <button onclick="applyPreset('starry_midnight')" class="px-2.5 py-1 rounded-lg bg-indigo-900/50 hover:bg-indigo-800 text-indigo-300 border border-indigo-700/50 transition font-medium">🌌 Starry Midnight</button>
-            <button onclick="applyPreset('high_soiling')" class="px-2.5 py-1 rounded-lg bg-yellow-900/50 hover:bg-yellow-800 text-yellow-300 border border-yellow-700/50 transition font-medium">🏜️ Dust / Soiling Derate</button>
-            <button onclick="applyPreset('algae_biofouling')" class="px-2.5 py-1 rounded-lg bg-teal-900/50 hover:bg-teal-800 text-teal-300 border border-teal-700/50 transition font-medium">🦠 Algae Biofouling</button>
-          </div>
-
-          <!-- 4 Grid Columns of In-Depth Environmental & Physical Controls -->
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-            
-            <!-- Column 1: Sun & Celestial Path -->
-            <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-3">
-              <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
-                <span class="font-bold text-amber-300 flex items-center gap-1.5">☀️ Sun & Diurnal Path</span>
-                <span id="studio-time-val" class="font-mono text-amber-400 font-bold">12:00 UTC</span>
-              </div>
-              <div>
-                <label class="text-[11px] text-slate-400 block mb-1">Time of Day (Sun Elevation):</label>
-                <input type="range" id="studio-time" min="0" max="24" step="0.25" value="12" oninput="onStudioParamChange('time_of_day_hours', parseFloat(this.value))" class="w-full accent-amber-500">
-                <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
-                  <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
-                </div>
-              </div>
-              <div>
-                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Direct Solar Irradiance:</span><span id="studio-irr-val" class="text-amber-400 font-mono font-bold">1000 W/m²</span></div>
-                <input type="range" id="studio-irr" min="0" max="1200" step="25" value="1000" oninput="onStudioParamChange('solar_irradiance_w_m2', parseFloat(this.value))" class="w-full accent-amber-500">
-              </div>
-              <div class="grid grid-cols-4 gap-1 pt-1">
-                <button onclick="onStudioParamChange('time_of_day_hours', 6.5)" class="py-1 text-[10px] rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800">🌅 Dawn</button>
-                <button onclick="onStudioParamChange('time_of_day_hours', 12.0)" class="py-1 text-[10px] rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800">☀️ Noon</button>
-                <button onclick="onStudioParamChange('time_of_day_hours', 18.0)" class="py-1 text-[10px] rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800">🌇 Dusk</button>
-                <button onclick="onStudioParamChange('time_of_day_hours', 0.0)" class="py-1 text-[10px] rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800">🌌 Night</button>
-              </div>
-            </div>
-
-            <!-- Column 2: Atmosphere & Weather -->
-            <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-3">
-              <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
-                <span class="font-bold text-cyan-300 flex items-center gap-1.5">🌧️ Atmosphere & Weather</span>
-                <span id="studio-cond-val" class="font-mono text-cyan-400 font-bold">CLEAR</span>
-              </div>
-              <div>
-                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Cloud Cover Shading:</span><span id="studio-cloud-val" class="text-cyan-400 font-mono font-bold">0%</span></div>
-                <input type="range" id="studio-cloud" min="0" max="1" step="0.05" value="0" oninput="onStudioParamChange('cloud_factor', parseFloat(this.value))" class="w-full accent-cyan-500">
-              </div>
-              <div>
-                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Wind Speed (Anemometer):</span><span id="studio-wind-val" class="text-teal-400 font-mono font-bold">4.5 m/s</span></div>
-                <input type="range" id="studio-wind" min="0" max="20" step="0.5" value="4.5" oninput="onStudioParamChange('wind_speed_m_s', parseFloat(this.value))" class="w-full accent-teal-500">
-              </div>
-              <div>
-                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Ambient Air Temperature:</span><span id="studio-temp-val" class="text-rose-400 font-mono font-bold">28.0 °C</span></div>
-                <input type="range" id="studio-temp" min="15" max="48" step="1" value="28" oninput="onStudioParamChange('ambient_temperature_c', parseFloat(this.value))" class="w-full accent-rose-500">
-              </div>
-            </div>
-
-            <!-- Column 3: Reservoir Hydrodynamics -->
-            <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-3">
-              <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
-                <span class="font-bold text-blue-300 flex items-center gap-1.5">🌊 Reservoir Hydrodynamics</span>
-                <span id="studio-wave-val" class="font-mono text-blue-400 font-bold">0.10 m</span>
-              </div>
-              <div>
-                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Wave Height (Heave / Roll):</span><span id="studio-wave-disp" class="text-blue-400 font-mono font-bold">0.10 m</span></div>
-                <input type="range" id="studio-wave" min="0.04" max="1.50" step="0.05" value="0.10" oninput="onStudioParamChange('wave_height_m', parseFloat(this.value))" class="w-full accent-blue-500">
-              </div>
-              <div>
-                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Water Temp (NOCT Cooling):</span><span id="studio-wtemp-val" class="text-sky-400 font-mono font-bold">22.0 °C</span></div>
-                <input type="range" id="studio-wtemp" min="10" max="38" step="0.5" value="22" oninput="onStudioParamChange('water_temperature_c', parseFloat(this.value))" class="w-full accent-sky-500">
-              </div>
-              <div>
-                <label class="text-[11px] text-slate-400 block mb-1">Landscape Biome:</label>
-                <div class="grid grid-cols-4 gap-1">
-                  <button onclick="setTerrainBiome('canyon')" class="py-1 text-[10px] rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800">Canyon</button>
-                  <button onclick="setTerrainBiome('forest')" class="py-1 text-[10px] rounded bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800/50">Forest</button>
-                  <button onclick="setTerrainBiome('desert')" class="py-1 text-[10px] rounded bg-amber-950 hover:bg-amber-900 text-amber-300 border border-amber-800/50">Desert</button>
-                  <button onclick="setTerrainBiome('mist')" class="py-1 text-[10px] rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Misty</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Column 4: Twin Physical Asset Modifiers -->
-            <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-3">
-              <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
-                <span class="font-bold text-purple-300 flex items-center gap-1.5">⚡ Twin Physical Modifiers</span>
-                <span id="studio-loss-val" class="font-mono text-purple-400 font-bold">Nominal</span>
-              </div>
-              <div>
-                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Panel Soiling & Dusting:</span><span id="studio-soiling-val" class="text-yellow-400 font-mono font-bold">0%</span></div>
-                <input type="range" id="studio-soiling" min="0" max="0.40" step="0.02" value="0" oninput="onStudioParamChange('soiling_ratio', parseFloat(this.value))" class="w-full accent-yellow-500">
-              </div>
-              <div>
-                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Pontoon Algae Biofouling:</span><span id="studio-bio-val" class="text-teal-400 font-mono font-bold">0%</span></div>
-                <input type="range" id="studio-bio" min="0" max="1.0" step="0.05" value="0" oninput="onStudioParamChange('biofouling_ratio', parseFloat(this.value))" class="w-full accent-teal-500">
-              </div>
-              <div>
-                <div class="flex justify-between mb-1 text-slate-400 text-[11px]"><span>Inverter Curtailment Limit:</span><span id="studio-curt-val" class="text-purple-400 font-mono font-bold">100 kW</span></div>
-                <input type="range" id="studio-curt" min="10" max="100" step="5" value="100" oninput="onStudioParamChange('curtailment_limit_kw', parseFloat(this.value))" class="w-full accent-purple-500">
-              </div>
-            </div>
-
-          </div>
-        </div>
+        </details>
       </div>
     </div>
 
@@ -1169,7 +1070,7 @@
   <!-- ===================================================================== -->
   <script>
     // --- Global State ---
-    let activeTab = 'overview';
+    let activeTab = '3d-twin';
     let simulationTelemetry = null;
     let twinState = null;
     let historyPoints = [];
@@ -2315,20 +2216,6 @@
       gimbal.position.y = -0.16;
       gimbal.add(lens);
       drone.add(gimbal);
-
-      // Animated Downward Holographic Thermal Laser Scan Frustum Cone
-      const coneGeo = new THREE.ConeGeometry(5.2, 12.0, 16, 1, true);
-      const coneMat = new THREE.MeshBasicMaterial({
-        color: 0x06b6d4,
-        transparent: true,
-        opacity: 0.22,
-        side: THREE.DoubleSide
-      });
-      const laserCone = new THREE.Mesh(coneGeo, coneMat);
-      laserCone.position.y = -6.0;
-      laserCone.visible = false;
-      drone.add(laserCone);
-      droneLaserConeMesh = laserCone;
 
       // Navigation Strobe Lights
       const strobeGeo = new THREE.SphereGeometry(0.06, 8, 8);
