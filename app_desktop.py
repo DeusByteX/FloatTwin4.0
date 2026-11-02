@@ -2,9 +2,16 @@
 FloatTwin 4.0 - Standalone Native Desktop Application Window & Web Server.
 Runs the complete Cyber-Physical Simulation & 3D Digital Twin as a native
 desktop computer software application while simultaneously serving the website.
+Includes automated Preflight Connection Diagnostics across:
+- FastAPI Physics Backend (Port 8000)
+- Industrial MQTT Broker (Port 1883)
+- Node-RED SCADA Engine (Port 1880)
+- Digital Twin State Synchronization Engine
 """
 import sys
 import time
+import socket
+import subprocess
 import threading
 from pathlib import Path
 
@@ -17,10 +24,65 @@ import uvicorn
 import requests
 import webview
 
+
+def check_tcp_port(port: int, host: str = "127.0.0.1", timeout: float = 0.5) -> bool:
+    """Verifies if a specific TCP port is listening."""
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except Exception:
+        return False
+
+
+def ensure_mqtt_broker():
+    """Checks if the MQTT broker is listening on port 1883; spawns it if needed."""
+    if check_tcp_port(1883):
+        return True, "Active (Listening on Port 1883)"
+    
+    broker_script = PROJECT_ROOT / "mqtt" / "broker.js"
+    if broker_script.exists():
+        try:
+            subprocess.Popen(
+                ["node", str(broker_script)],
+                cwd=str(PROJECT_ROOT),
+                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+            )
+            time.sleep(1.0)
+            if check_tcp_port(1883):
+                return True, "Started Automatically (Port 1883)"
+        except Exception as e:
+            return False, f"Failed to spawn broker: {e}"
+    return False, "Offline (Run 'node mqtt/broker.js')"
+
+
+def ensure_nodered_gateway():
+    """Checks if Node-RED is running on port 1880; spawns it if needed."""
+    if check_tcp_port(1880):
+        return True, "Active (Listening on Port 1880)"
+    
+    nodered_bat = PROJECT_ROOT / "launch_nodered.bat"
+    if nodered_bat.exists():
+        try:
+            subprocess.Popen(
+                ["cmd.exe", "/c", str(nodered_bat)],
+                cwd=str(PROJECT_ROOT),
+                creationflags=subprocess.CREATE_NEW_CONSOLE if sys.platform == "win32" else 0,
+            )
+            time.sleep(2.0)
+            if check_tcp_port(1880):
+                return True, "Started Automatically (Port 1880)"
+        except Exception:
+            pass
+    return False, "Offline (Run launch_nodered.bat)"
+
+
 def start_backend_server():
-    """Starts the FastAPI backend on 127.0.0.1:8000."""
+    """Starts the FastAPI backend on 127.0.0.1:8000 if not already running."""
+    if check_tcp_port(8000):
+        return
     from digital_twin.api import app
     uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")
+
 
 def wait_for_server(timeout=15):
     """Waits until the backend server is responding."""
@@ -35,24 +97,61 @@ def wait_for_server(timeout=15):
         time.sleep(0.5)
     return False
 
+
+def run_preflight_diagnostics():
+    """Runs and logs comprehensive preflight connection checks across all subsystems."""
+    print("\n" + "=" * 76)
+    print("      FLOATTWIN 4.0 — SYSTEM PREFLIGHT CONNECTION DIAGNOSTICS")
+    print("=" * 76)
+
+    # 1. MQTT Broker
+    mqtt_ok, mqtt_msg = ensure_mqtt_broker()
+    mark_mqtt = "[✓]" if mqtt_ok else "[!]"
+    print(f"  {mark_mqtt} Industrial MQTT Broker (Port 1883)     : {mqtt_msg}")
+
+    # 2. Node-RED Gateway
+    nr_ok, nr_msg = ensure_nodered_gateway()
+    mark_nr = "[✓]" if nr_ok else "[!]"
+    print(f"  {mark_nr} Node-RED Industrial SCADA (Port 1880)   : {nr_msg}")
+
+    # 3. FastAPI Backend
+    if not check_tcp_port(8000):
+        print("  [*] Launching FastAPI Physics Backend (8000)   : Initializing in background...")
+        server_thread = threading.Thread(target=start_backend_server, daemon=True)
+        server_thread.start()
+        server_ready = wait_for_server(timeout=15)
+        mark_api = "[✓]" if server_ready else "[X]"
+        status_api = "Online & Healthy" if server_ready else "Timeout"
+    else:
+        mark_api = "[✓]"
+        status_api = "Active (Port 8000)"
+    print(f"  {mark_api} FastAPI Physics Simulation Backend    : {status_api}")
+
+    # 4. Pipeline Connectivity
+    try:
+        r = requests.get("http://127.0.0.1:8000/api/system/pipeline-health", timeout=2)
+        if r.status_code == 200:
+            pdata = r.json()
+            pstatus = pdata.get("overall_status", "CONNECTED")
+            print(f"  [✓] End-to-End Pipeline Health Sync        : {pstatus} (FastAPI <-> MQTT <-> Node-RED)")
+        else:
+            print("  [!] End-to-End Pipeline Health Sync        : Status check pending")
+    except Exception:
+        print("  [!] End-to-End Pipeline Health Sync        : Synchronizing...")
+
+    print("=" * 76)
+    print("  Host Application : http://127.0.0.1:8000")
+    print("  Node-RED SCADA   : http://127.0.0.1:1880/ui/")
+    print("  Launching Native Desktop 3D Software Window...")
+    print("=" * 76 + "\n")
+
+
 def main():
-    print("=" * 70)
-    print("  Starting FloatTwin 4.0 Desktop Computer Software Application...")
-    print("  Host: 127.0.0.1:8000  |  Mode: Native Desktop Window + Web Server")
-    print("=" * 70)
+    run_preflight_diagnostics()
 
-    # 1. Start server in a background thread
-    server_thread = threading.Thread(target=start_backend_server, daemon=True)
-    server_thread.start()
-
-    # 2. Wait for server to come online
-    server_ready = wait_for_server(timeout=15)
-    if not server_ready:
-        print("[WARNING] Server took longer than expected, opening window anyway...")
-
-    # 3. Create and launch native desktop window
+    # Launch native desktop application window
     window = webview.create_window(
-        title="FloatTwin 4.0 — 3D Cyber-Physical Digital Twin Platform",
+        title="FloatTwin 4.0 — 3D Cyber-Physical Digital Twin Software",
         url="http://127.0.0.1:8000",
         width=1440,
         height=900,
@@ -62,6 +161,7 @@ def main():
 
     webview.start(debug=False)
     print("[INFO] FloatTwin 4.0 desktop software closed cleanly.")
+
 
 if __name__ == "__main__":
     main()

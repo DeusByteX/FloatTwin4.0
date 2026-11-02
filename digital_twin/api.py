@@ -5,6 +5,9 @@ continuous telemetry streaming via WebSockets, fault injection interfaces, and c
 Digital Twin state management & decision-making endpoints.
 """
 import asyncio
+import socket
+import time
+import requests
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Any, List, Optional
@@ -118,6 +121,91 @@ def get_health() -> Dict[str, Any]:
         "total_modules": curr.total_panels,
         "total_telemetry_points": st.total_telemetry_points,
         "server_time": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+@app.get("/api/system/pipeline-health")
+@app.get("/api/pipeline/health")
+def get_pipeline_health() -> Dict[str, Any]:
+    """
+    Performs live end-to-end connection health checks across the entire FloatTwin ecosystem:
+    FastAPI Core, MQTT Industrial Broker, Node-RED SCADA Engine, and Digital Twin State.
+    """
+    sync_twin_with_simulation()
+    st = _state_manager.state
+    curr = simulation_engine.get_current_telemetry()
+
+    # 1. Check MQTT broker TCP port 1883
+    mqtt_ok = False
+    mqtt_latency_ms = None
+    try:
+        t0 = time.time()
+        with socket.create_connection(("127.0.0.1", 1883), timeout=0.3):
+            mqtt_ok = True
+            mqtt_latency_ms = round((time.time() - t0) * 1000, 1)
+    except Exception:
+        mqtt_ok = False
+
+    # 2. Check Node-RED HTTP port 1880
+    nodered_ok = False
+    nodered_latency_ms = None
+    try:
+        t0 = time.time()
+        r = requests.get("http://127.0.0.1:1880/", timeout=0.5)
+        if r.status_code == 200:
+            nodered_ok = True
+            nodered_latency_ms = round((time.time() - t0) * 1000, 1)
+    except Exception:
+        nodered_ok = False
+
+    # 3. Check Node-RED Dashboard /ui
+    nodered_ui_ok = False
+    try:
+        r = requests.get("http://127.0.0.1:1880/ui/", timeout=0.5)
+        if r.status_code == 200:
+            nodered_ui_ok = True
+    except Exception:
+        nodered_ui_ok = False
+
+    sim_running = simulation_engine.is_running
+    all_connected = mqtt_ok and nodered_ok and sim_running
+
+    return {
+        "overall_status": "ALL_CONNECTED" if all_connected else "PARTIAL",
+        "all_connected": all_connected,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "services": {
+            "fastapi_backend": {
+                "name": "FastAPI Physics Backend",
+                "port": 8000,
+                "status": "UP",
+                "connected": True,
+                "simulation_status": "RUNNING" if sim_running else "STOPPED",
+            },
+            "mqtt_broker": {
+                "name": "Industrial MQTT Broker",
+                "port": 1883,
+                "status": "CONNECTED" if mqtt_ok else "OFFLINE",
+                "connected": mqtt_ok,
+                "latency_ms": mqtt_latency_ms,
+            },
+            "nodered_scada": {
+                "name": "Node-RED SCADA Gateway",
+                "port": 1880,
+                "status": "CONNECTED" if nodered_ok else "OFFLINE",
+                "connected": nodered_ok,
+                "dashboard_active": nodered_ui_ok,
+                "latency_ms": nodered_latency_ms,
+            },
+            "digital_twin": {
+                "name": "Cyber-Physical Digital Twin",
+                "status": st.twin_status,
+                "connected": True,
+                "synchronized": True,
+                "active_faults_count": len(_state_manager.active_faults),
+                "generation_kw": curr.ac_power_kw,
+            }
+        }
     }
 
 

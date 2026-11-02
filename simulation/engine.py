@@ -568,6 +568,28 @@ class RealTimeSimulationEngine:
             )
             self.mqtt_publisher.publish_twin_state(twin_msg)
 
+            # 9. Unified Live SCADA Telemetry: floattwin/farm01/telemetry
+            scada_msg = {
+                "farm_id": "FLOATTWIN_001",
+                "timestamp": telemetry.timestamp,
+                "generation_kw": round(telemetry.ac_power_kw, 2),
+                "ac_power_kw": round(telemetry.ac_power_kw, 2),
+                "dc_power_kw": round(telemetry.dc_power_kw, 2),
+                "solar_irradiance_w_m2": round(telemetry.solar_irradiance_w_m2, 1),
+                "irradiance_w_m2": round(telemetry.solar_irradiance_w_m2, 1),
+                "solar_panel_temperature_c": round(telemetry.solar_panel_temperature_c, 1),
+                "cell_temperature_c": round(telemetry.solar_panel_temperature_c, 1),
+                "water_temperature_c": round(telemetry.water_temperature_c, 1),
+                "ambient_temperature_c": round(telemetry.ambient_temperature_c, 1),
+                "wind_speed_m_s": round(telemetry.wind_speed_m_s, 2),
+                "cooling_offset_c": round(telemetry.cooling_offset_c, 2),
+                "is_running": telemetry.is_running,
+                "status": "HEALTHY" if total_faults == 0 else "FAULT",
+                "active_faults_count": total_faults,
+                "heartbeat_seq": self.step_index,
+            }
+            self.mqtt_publisher.publish_json("floattwin/farm01/telemetry", scada_msg, qos=0)
+
         except Exception as e:
             logger.debug(f"Error publishing simulation frame over MQTT: {e}")
 
