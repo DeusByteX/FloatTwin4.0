@@ -532,6 +532,11 @@
             <button onclick="setCameraView('orbit')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1">
               <span>🌐</span> Free Orbit
             </button>
+
+            <!-- FLIR Radiometric Thermal IR Mode Button -->
+            <button id="btn-thermal-mode" onclick="toggleThermalMode()" class="px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold border border-amber-500/40 shadow-sm transition flex items-center gap-1.5 ml-1">
+              <span>🔥</span> <span id="lbl-thermal-mode">FLIR Thermal IR</span>
+            </button>
           </div>
         </div>
 
@@ -557,6 +562,25 @@
           <div class="absolute top-4 right-4 bg-slate-900/90 backdrop-blur border border-slate-800 px-3 py-1.5 rounded-xl text-xs flex items-center gap-2 z-10 shadow-lg">
             <span class="text-[11px] text-amber-300 font-bold">☀️ Sun Arc:</span>
             <input type="range" id="hud-sun-scrubber" min="0" max="24" step="0.25" value="12" oninput="onStudioParamChange('time_of_day_hours', parseFloat(this.value))" class="w-32 accent-amber-500" title="Scrub celestial sun position across the sky">
+          </div>
+
+          <!-- Bottom Floating FLIR Thermal IR Calibration HUD -->
+          <div id="flir-thermal-hud" class="absolute bottom-4 left-4 hidden bg-slate-900/95 backdrop-blur-md border border-amber-500/50 p-3.5 rounded-2xl z-20 shadow-2xl space-y-2 pointer-events-none">
+            <div class="flex items-center justify-between gap-6 text-xs font-bold text-amber-300">
+              <span class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-amber-400 live-dot"></span>
+                FLIR Radiometric Thermography Active
+              </span>
+              <span id="flir-spot-temp" class="font-mono text-cyan-300 bg-slate-950 px-2 py-0.5 rounded border border-cyan-500/30">Spot: 42.8°C</span>
+            </div>
+            <!-- Ironbow false-color gradient -->
+            <div class="w-72 h-3.5 rounded-full bg-gradient-to-r from-[#030227] via-[#40046b] via-[#871a80] via-[#c23b56] via-[#f17a29] via-[#f7d451] to-[#ffffff] border border-slate-700 shadow-inner"></div>
+            <div class="flex justify-between text-[10px] font-mono font-bold text-slate-300">
+              <span class="text-indigo-400">20°C Ambient</span>
+              <span class="text-purple-300">45°C Nominal</span>
+              <span class="text-amber-400">65°C Shaded</span>
+              <span class="text-rose-400">85°C Hotspot</span>
+            </div>
           </div>
 
           <!-- Bottom floating legend on 3D view -->
@@ -1280,123 +1304,192 @@
     let reservoirGroupMini = null;
     let reservoirGroupFull = null;
 
-    // Procedural Patchwork Farmland Texture (Lush green corn rows, golden sunflower fields, dirt roads)
+    // =========================================================================
+    // PHOTOREALISTIC AAA 3D COUNTRYSIDE UTILITY-SCALE SOLAR FARM SUITE
+    // Matches the exact agricultural layout, 22 parallel angled rows, dirt roads,
+    // utility cabin, security fence, 33kV transformer, and European fields.
+    // =========================================================================
+
+    let isThermalMode = false;
+    let droneLaserConeMesh = null;
+    let truckBeaconMesh = null;
+    let skyDomeMeshFull = null;
+    let skyDomeMeshMini = null;
+
+    // High-Resolution 2048x2048 Procedural European Farmland Texture
     function createFarmlandCanvasTexture() {
       const canvas = document.createElement('canvas');
-      canvas.width = 1024;
-      canvas.height = 1024;
+      canvas.width = 2048;
+      canvas.height = 2048;
       const ctx = canvas.getContext('2d');
 
-      // Base: Natural European Agricultural Loam Pasture
-      ctx.fillStyle = '#345e22';
-      ctx.fillRect(0, 0, 1024, 1024);
+      // 1. Natural European Agricultural Soil / Loam Base (#2e4d1b)
+      ctx.fillStyle = '#2d4c1c';
+      ctx.fillRect(0, 0, 2048, 2048);
 
-      // --- 1. Top-Left: Bright Emerald Corn / Crop Rows ---
-      ctx.fillStyle = '#4c8a27';
+      // Micro grass noise stippling for organic realism
+      ctx.fillStyle = '#375d23';
+      for (let i = 0; i < 18000; i++) {
+        const nx = Math.random() * 2048;
+        const ny = Math.random() * 2048;
+        ctx.fillRect(nx, ny, 2 + Math.random() * 3, 2 + Math.random() * 3);
+      }
+
+      // --- Parcel 1: Top-Left Spring Wheat / Alfalfa (Vibrant emerald with tractor furrows) ---
+      ctx.fillStyle = '#3d7220';
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(440, 0);
-      ctx.lineTo(400, 360);
-      ctx.lineTo(0, 310);
+      ctx.lineTo(880, 0);
+      ctx.lineTo(790, 720);
+      ctx.lineTo(0, 620);
       ctx.closePath();
       ctx.fill();
 
-      // Parallel crop tractor furrows
-      ctx.strokeStyle = '#396d1b';
-      ctx.lineWidth = 2.5;
-      for (let x = 10; x < 420; x += 12) {
+      ctx.strokeStyle = '#2d5418';
+      ctx.lineWidth = 4;
+      for (let x = 20; x < 840; x += 22) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
-        ctx.lineTo(x - 35, 330);
+        ctx.lineTo(x - 65, 680);
         ctx.stroke();
       }
 
-      // --- 2. Top-Center & Top-Right: Sunlit Golden Sunflower / Canola Fields ---
-      ctx.fillStyle = '#d9a71a';
+      // --- Parcel 2: Top-Center & Top-Right Blooming Canola / Sunflower Field (#eab308) ---
+      ctx.fillStyle = '#d49817';
       ctx.beginPath();
-      ctx.moveTo(450, 0);
-      ctx.lineTo(1024, 0);
-      ctx.lineTo(1024, 280);
-      ctx.lineTo(420, 240);
+      ctx.moveTo(900, 0);
+      ctx.lineTo(2048, 0);
+      ctx.lineTo(2048, 560);
+      ctx.lineTo(840, 480);
       ctx.closePath();
       ctx.fill();
 
-      // Subtle texture stippling for flowers
-      ctx.fillStyle = '#eab308';
-      for (let i = 0; i < 400; i++) {
-        const sx = 440 + Math.random() * 560;
-        const sy = Math.random() * 260;
+      // Flower density noise
+      ctx.fillStyle = '#facc15';
+      for (let i = 0; i < 12000; i++) {
+        const sx = 860 + Math.random() * 1180;
+        const sy = Math.random() * 540;
         ctx.fillRect(sx, sy, 3, 3);
       }
+      ctx.fillStyle = '#ca8a04';
+      for (let i = 0; i < 4000; i++) {
+        const sx = 860 + Math.random() * 1180;
+        const sy = Math.random() * 540;
+        ctx.fillRect(sx, sy, 4, 4);
+      }
 
-      // --- 3. Right: Harvested Wheat / Ploughed Loam Field ---
-      ctx.fillStyle = '#785633';
+      // --- Parcel 3: Right Side Freshly Ploughed Dark Loam Earth ---
+      ctx.fillStyle = '#5c4129';
       ctx.beginPath();
-      ctx.moveTo(760, 290);
-      ctx.lineTo(1024, 290);
-      ctx.lineTo(1024, 750);
-      ctx.lineTo(740, 720);
+      ctx.moveTo(1520, 580);
+      ctx.lineTo(2048, 580);
+      ctx.lineTo(2048, 1500);
+      ctx.lineTo(1480, 1440);
       ctx.closePath();
       ctx.fill();
 
-      // Ploughed soil lines
-      ctx.strokeStyle = '#5a3f23';
-      ctx.lineWidth = 3;
-      for (let y = 300; y < 740; y += 14) {
+      // Plow furrow grooves
+      ctx.strokeStyle = '#432e1c';
+      ctx.lineWidth = 5;
+      for (let y = 600; y < 1480; y += 26) {
         ctx.beginPath();
-        ctx.moveTo(750, y);
-        ctx.lineTo(1024, y + 20);
+        ctx.moveTo(1500, y);
+        ctx.lineTo(2048, y + 40);
         ctx.stroke();
       }
 
-      // --- 4. Center-Left & Center-Right: Main Solar Array Pasture ---
-      ctx.fillStyle = '#3c6c27';
+      // --- Parcel 4: Bottom-Right Harvested Golden Hay/Straw Field ---
+      ctx.fillStyle = '#9e733b';
+      ctx.beginPath();
+      ctx.moveTo(1480, 1450);
+      ctx.lineTo(2048, 1510);
+      ctx.lineTo(2048, 2048);
+      ctx.lineTo(1380, 2048);
+      ctx.closePath();
+      ctx.fill();
+
+      // --- Parcel 5: Main Solar PV Facility Enclosure Ground ---
+      // Dedicated green pasture turf with mowed lines beneath each row
+      ctx.fillStyle = '#345e22';
+      ctx.beginPath();
+      ctx.moveTo(0, 640);
+      ctx.lineTo(1460, 500);
+      ctx.lineTo(1440, 2048);
+      ctx.lineTo(0, 2048);
+      ctx.closePath();
+      ctx.fill();
+
+      // Mowed maintenance lawn stripes under arrays
+      ctx.strokeStyle = '#274719';
+      ctx.lineWidth = 10;
+      for (let x = 120; x < 1440; x += 55) {
+        ctx.beginPath();
+        ctx.moveTo(x + 200, 640);
+        ctx.lineTo(x, 2048);
+        ctx.stroke();
+      }
+
+      // --- 6. Countryside Asphalt Highway with Road Markings ---
+      // Highway crossing diagonally
+      ctx.strokeStyle = '#2d3748';
+      ctx.lineWidth = 36;
       ctx.beginPath();
       ctx.moveTo(0, 320);
-      ctx.lineTo(730, 250);
-      ctx.lineTo(720, 1024);
-      ctx.lineTo(0, 1024);
-      ctx.closePath();
-      ctx.fill();
-
-      // Mowed grass rows beneath array
-      ctx.strokeStyle = '#2d541c';
-      ctx.lineWidth = 5;
-      for (let x = 60; x < 720; x += 28) {
-        ctx.beginPath();
-        ctx.moveTo(x + 100, 320);
-        ctx.lineTo(x, 1024);
-        ctx.stroke();
-      }
-
-      // --- 5. Countryside Asphalt Highway & Farm Roads ---
-      // Highway crossing diagonally across the fields
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 18;
-      ctx.beginPath();
-      ctx.moveTo(0, 160);
-      ctx.lineTo(1024, 460);
+      ctx.lineTo(2048, 920);
       ctx.stroke();
 
-      // White dashed center line
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([8, 8]);
+      // Pale gravel road shoulders
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(0, 160);
-      ctx.lineTo(1024, 460);
+      ctx.moveTo(0, 300); ctx.lineTo(2048, 900);
+      ctx.moveTo(0, 340); ctx.lineTo(2048, 940);
+      ctx.stroke();
+
+      // Solid outer white lane lines
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 306); ctx.lineTo(2048, 906);
+      ctx.moveTo(0, 334); ctx.lineTo(2048, 934);
+      ctx.stroke();
+
+      // Dashed center line
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([18, 18]);
+      ctx.beginPath();
+      ctx.moveTo(0, 320);
+      ctx.lineTo(2048, 920);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Sandy gravel access track running along solar farm perimeter
-      ctx.strokeStyle = '#b0966a';
-      ctx.lineWidth = 10;
+      // --- 7. Sandy Gravel Perimeter Track with Dual Tire Ruts ---
+      // Access road turning off highway to the solar farm gate
+      ctx.strokeStyle = '#b5976b';
+      ctx.lineWidth = 22;
       ctx.beginPath();
-      ctx.moveTo(280, 250);
-      ctx.lineTo(680, 370);
-      ctx.lineTo(700, 920);
-      ctx.lineTo(120, 950);
+      ctx.moveTo(560, 500);
+      ctx.lineTo(1360, 740);
+      ctx.lineTo(1400, 1840);
+      ctx.lineTo(240, 1900);
+      ctx.lineTo(200, 800);
       ctx.stroke();
+
+      // Tire wear indentations
+      ctx.strokeStyle = '#856b46';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(560, 494); ctx.lineTo(1360, 734); ctx.lineTo(1394, 1840); ctx.lineTo(240, 1894);
+      ctx.moveTo(560, 506); ctx.lineTo(1360, 746); ctx.lineTo(1406, 1840); ctx.lineTo(240, 1906);
+      ctx.stroke();
+
+      // --- 8. Substation Yard Crushed Stone Gravel Pad ---
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(400, 840, 220, 160);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(400, 840, 220, 160);
 
       const texture = new THREE.CanvasTexture(canvas);
       texture.wrapS = THREE.ClampToEdgeWrapping;
@@ -1404,214 +1497,336 @@
       return texture;
     }
 
-    // Procedural Realistic 3D Tree (Trunk + multi-sphere leafy canopy)
+    // Atmospheric Rayleigh Sky Dome
+    function createAtmosphericSkyDome() {
+      const vertexShader = `
+        varying vec3 vWorldPosition;
+        void main() {
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vWorldPosition = worldPosition.xyz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `;
+      const fragmentShader = `
+        uniform vec3 topColor;
+        uniform vec3 bottomColor;
+        uniform float offset;
+        uniform float exponent;
+        varying vec3 vWorldPosition;
+        void main() {
+          float h = normalize(vWorldPosition + offset).y;
+          gl_FragColor = vec4(mix(bottomColor, topColor, max(pow(max(h, 0.0), exponent), 0.0)), 1.0);
+        }
+      `;
+      const uniforms = {
+        topColor: { value: new THREE.Color(0x0284c7) },    // Deep sky blue at zenith
+        bottomColor: { value: new THREE.Color(0xdbeafe) }, // Warm horizon haze
+        offset: { value: 33 },
+        exponent: { value: 0.6 }
+      };
+      const skyGeo = new THREE.SphereGeometry(450, 32, 15);
+      const skyMat = new THREE.ShaderMaterial({
+        vertexShader,
+        fragmentShader,
+        uniforms,
+        side: THREE.BackSide
+      });
+      return new THREE.Mesh(skyGeo, skyMat);
+    }
+
+    // Procedural Tree with Organic Canopy Structure
     function create3DTree(scale = 1.0, isCypress = false) {
       const tree = new THREE.Group();
-      
-      // Trunk
-      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x422a1d, roughness: 0.9 });
-      const trunkGeo = new THREE.CylinderGeometry(0.25 * scale, 0.45 * scale, 4.0 * scale, 7);
+
+      // Bark Trunk
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3d2719, roughness: 0.95 });
+      const trunkGeo = new THREE.CylinderGeometry(0.22 * scale, 0.42 * scale, 4.2 * scale, 8);
       const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-      trunk.position.y = 2.0 * scale;
+      trunk.position.y = 2.1 * scale;
       trunk.castShadow = true;
       trunk.receiveShadow = true;
       tree.add(trunk);
 
-      // Foliage
-      const leafColors = [0x22541c, 0x2e6f24, 0x1d4717];
       if (isCypress) {
-        const coneGeo = new THREE.ConeGeometry(1.4 * scale, 7.5 * scale, 7);
-        const coneMat = new THREE.MeshStandardMaterial({ color: 0x183b14, roughness: 0.85, flatShading: true });
+        // Tall Slender Mediterranean Cypress
+        const coneMat = new THREE.MeshStandardMaterial({ color: 0x143414, roughness: 0.9, flatShading: true });
+        const coneGeo = new THREE.ConeGeometry(1.3 * scale, 8.5 * scale, 8);
         const cone = new THREE.Mesh(coneGeo, coneMat);
-        cone.position.y = 5.2 * scale;
+        cone.position.y = 5.6 * scale;
         cone.castShadow = true;
         cone.receiveShadow = true;
         tree.add(cone);
       } else {
-        for (let i = 0; i < 4; i++) {
-          const foliageGeo = new THREE.DodecahedronGeometry((2.0 - i * 0.25) * scale, 1);
-          const foliageMat = new THREE.MeshStandardMaterial({
-            color: leafColors[i % leafColors.length],
+        // Full-canopy Broadleaf Oak
+        const leafTones = [0x23531b, 0x2e6d24, 0x1e4617, 0x3b852f];
+        for (let i = 0; i < 5; i++) {
+          const sphereGeo = new THREE.DodecahedronGeometry((2.1 - i * 0.22) * scale, 1);
+          const leafMat = new THREE.MeshStandardMaterial({
+            color: leafTones[i % leafTones.length],
             roughness: 0.88,
             flatShading: true
           });
-          const foliage = new THREE.Mesh(foliageGeo, foliageMat);
-          foliage.position.set(
-            (Math.sin(i * 2.1) * 0.6) * scale,
-            (4.0 + i * 1.3) * scale,
-            (Math.cos(i * 2.1) * 0.6) * scale
+          const leafMesh = new THREE.Mesh(sphereGeo, leafMat);
+          leafMesh.position.set(
+            Math.sin(i * 1.8) * 0.7 * scale,
+            (4.2 + i * 1.1) * scale,
+            Math.cos(i * 1.8) * 0.7 * scale
           );
-          foliage.castShadow = true;
-          foliage.receiveShadow = true;
-          tree.add(foliage);
+          leafMesh.castShadow = true;
+          leafMesh.receiveShadow = true;
+          tree.add(leafMesh);
         }
       }
       return tree;
     }
 
-    // Utility Substation & Inverter Cabin (White building with terracotta roof matching photo)
+    // High-Voltage 33 kV Step-Up Power Transformer
+    function create3DTransformer() {
+      const transformer = new THREE.Group();
+      transformer.name = 'SubstationTransformer33kV';
+
+      // Crushed rock containment bund (gravel pit)
+      const gravelMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.95 });
+      const gravel = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.2, 3.8), gravelMat);
+      gravel.position.y = 0.1;
+      gravel.receiveShadow = true;
+      transformer.add(gravel);
+
+      // Transformer main tank (industrial green/slate)
+      const tankMat = new THREE.MeshStandardMaterial({ color: 0x283618, roughness: 0.5, metalness: 0.6 });
+      const tank = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.2, 1.8), tankMat);
+      tank.position.y = 1.3;
+      tank.castShadow = true;
+      transformer.add(tank);
+
+      // Radiator cooling fin banks on left and right
+      const finMat = new THREE.MeshStandardMaterial({ color: 0x1b2810, roughness: 0.6, metalness: 0.7 });
+      for (let side of [-1.3, 1.3]) {
+        for (let f = -0.7; f <= 0.7; f += 0.22) {
+          const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.6, 1.4), finMat);
+          fin.position.set(side, 1.3, f);
+          fin.castShadow = true;
+          transformer.add(fin);
+        }
+      }
+
+      // 3 High-Voltage Ceramic Insulator Bushings (Ribbed porcelain)
+      const bushingMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.3, metalness: 0.2 });
+      const copperMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.9, roughness: 0.2 });
+      for (let i = -1; i <= 1; i++) {
+        const bushing = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.8, 8), bushingMat);
+        bushing.position.set(i * 0.6, 2.7, 0);
+        bushing.castShadow = true;
+        transformer.add(bushing);
+
+        // Terminal copper stud
+        const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.25), copperMat);
+        stud.position.set(i * 0.6, 3.15, 0);
+        transformer.add(stud);
+      }
+
+      // Oil conservator tank on top
+      const conservator = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.8, 12), tankMat);
+      conservator.rotation.z = Math.PI / 2;
+      conservator.position.set(0, 2.65, -0.6);
+      conservator.castShadow = true;
+      transformer.add(conservator);
+
+      // Warning sign
+      const signMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.35), signMat);
+      sign.position.set(0, 1.5, 0.91);
+      transformer.add(sign);
+
+      return transformer;
+    }
+
+    // O&M Field Operations Pickup Utility Truck
+    function create3DServiceTruck() {
+      const truck = new THREE.Group();
+      truck.name = 'OM_ServicePickupTruck';
+
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.5 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 });
+      const blackMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.1 });
+
+      // Chassis & Cabin
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.2, 2.2), whiteMat);
+      cab.position.set(0, 1.1, 0.3);
+      cab.castShadow = true;
+      truck.add(cab);
+
+      // Engine Hood
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.65, 1.5), whiteMat);
+      hood.position.set(0, 0.85, 1.95);
+      hood.castShadow = true;
+      truck.add(hood);
+
+      // Windshield & Windows
+      const windshield = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.7), glassMat);
+      windshield.position.set(0, 1.25, 1.35);
+      windshield.rotation.x = -0.35;
+      truck.add(windshield);
+
+      // Rear Cargo Bed with Diamond Plate Toolboxes
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.7, 2.2), whiteMat);
+      bed.position.set(0, 0.88, -1.7);
+      bed.castShadow = true;
+      truck.add(bed);
+
+      const toolboxMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.5, 0.6), toolboxMat);
+      box.position.set(0, 1.3, -1.0);
+      truck.add(box);
+
+      // Wheels (4 Rubber Tires with Alloy Rims)
+      const tireGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 16);
+      const wheelPositions = [[-1.1, 0.42, 1.5], [1.1, 0.42, 1.5], [-1.1, 0.42, -1.6], [1.1, 0.42, -1.6]];
+      wheelPositions.forEach(([wx, wy, wz]) => {
+        const wheel = new THREE.Mesh(tireGeo, blackMat);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(wx, wy, wz);
+        wheel.castShadow = true;
+        truck.add(wheel);
+
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.34, 8), chromeMat);
+        hub.rotation.z = Math.PI / 2;
+        hub.position.set(wx, wy, wz);
+        truck.add(hub);
+      });
+
+      // Flashing Amber Warning Roof Beacon Bar
+      const beaconMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+      const beacon = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.12, 0.25), beaconMat);
+      beacon.position.set(0, 1.78, 0.3);
+      truck.add(beacon);
+      truckBeaconMesh = beacon;
+
+      return truck;
+    }
+
+    // High-Security Galvanized Chainlink Perimeter Fencing
+    function createPerimeterSecurityFence(width = 160, depth = 160) {
+      const fence = new THREE.Group();
+      fence.name = 'SecurityPerimeterFence';
+
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.35 });
+      const wireMat = new THREE.MeshBasicMaterial({ color: 0x64748b, wireframe: true, transparent: true, opacity: 0.38 });
+
+      const halfW = width / 2;
+      const halfD = depth / 2;
+      const postSpacing = 6.0;
+      const postGeo = new THREE.CylinderGeometry(0.04, 0.04, 2.2, 6);
+
+      // Perimeter wire mesh planes
+      const sides = [
+        { start: [-halfW, -halfD], end: [halfW, -halfD], rotY: 0 },
+        { start: [halfW, -halfD], end: [halfW, halfD], rotY: Math.PI / 2 },
+        { start: [halfW, halfD], end: [-halfW, halfD], rotY: Math.PI },
+        { start: [-halfW, halfD], end: [-halfW, -halfD], rotY: -Math.PI / 2 }
+      ];
+
+      sides.forEach(s => {
+        const dx = s.end[0] - s.start[0];
+        const dz = s.end[1] - s.start[1];
+        const len = Math.sqrt(dx * dx + dz * dz);
+        const steps = Math.floor(len / postSpacing);
+
+        for (let i = 0; i <= steps; i++) {
+          const px = s.start[0] + (dx * (i / steps));
+          const pz = s.start[1] + (dz * (i / steps));
+          const post = new THREE.Mesh(postGeo, postMat);
+          post.position.set(px, 1.1, pz);
+          post.castShadow = true;
+          fence.add(post);
+        }
+
+        // Semitransparent chainlink wire fabric plane
+        const meshPanel = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.8), wireMat);
+        meshPanel.position.set((s.start[0] + s.end[0]) / 2, 1.0, (s.start[1] + s.end[1]) / 2);
+        meshPanel.rotation.y = s.rotY;
+        fence.add(meshPanel);
+
+        // Top horizontal steel rail pipe
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, len, 6), postMat);
+        rail.rotation.z = Math.PI / 2;
+        rail.rotation.y = s.rotY;
+        rail.position.set((s.start[0] + s.end[0]) / 2, 1.95, (s.start[1] + s.end[1]) / 2);
+        fence.add(rail);
+      });
+
+      return fence;
+    }
+
+    // Modern SCADA & Electrical Substation Cabin
     function createSubstationCabin() {
       const building = new THREE.Group();
 
-      // Main concrete cabin
-      const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 });
-      const wallGeo = new THREE.BoxGeometry(4.8, 3.2, 3.4);
+      // Main reinforced concrete control building
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.75 });
+      const wallGeo = new THREE.BoxGeometry(5.2, 3.4, 3.6);
       const walls = new THREE.Mesh(wallGeo, wallMat);
-      walls.position.y = 1.6;
+      walls.position.y = 1.7;
       walls.castShadow = true;
       walls.receiveShadow = true;
       building.add(walls);
 
-      // Pitched terracotta roof
+      // Pitched terracotta roof matching traditional French rural roofs
       const roofMat = new THREE.MeshStandardMaterial({ color: 0xa84a32, roughness: 0.65 });
-      const roofGeo = new THREE.ConeGeometry(3.8, 1.4, 4);
+      const roofGeo = new THREE.ConeGeometry(4.2, 1.6, 4);
       const roof = new THREE.Mesh(roofGeo, roofMat);
-      roof.position.y = 3.9;
+      roof.position.y = 4.1;
       roof.rotation.y = Math.PI / 4;
       roof.castShadow = true;
       building.add(roof);
 
-      // Inverter cooling louvers & doors
-      const ventMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.2 });
-      const vent = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.2), ventMat);
-      vent.position.set(0, 1.6, 1.71);
-      building.add(vent);
+      // Industrial metal security door
+      const doorMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.4 });
+      const door = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.2), doorMat);
+      door.position.set(0, 1.2, 1.81);
+      building.add(door);
 
-      // Concrete equipment base pad
+      // Wall-mounted HVAC cooling unit
+      const hvac = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 0.5), doorMat);
+      hvac.position.set(2.0, 2.4, 1.85);
+      hvac.castShadow = true;
+      building.add(hvac);
+
+      // Concrete pad
       const padMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.9 });
-      const pad = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.3, 4.6), padMat);
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.3, 5.0), padMat);
       pad.position.y = 0.15;
       pad.receiveShadow = true;
       building.add(pad);
 
+      // Weather Met Mast with 3-cup Anemometer
+      const mastMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9 });
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 6.0, 8), mastMat);
+      mast.position.set(-2.8, 3.0, -1.8);
+      mast.castShadow = true;
+      building.add(mast);
+
+      const anemometer = new THREE.Group();
+      anemometer.position.set(-2.8, 6.1, -1.8);
+      for (let i = 0; i < 3; i++) {
+        const ang = (i / 3) * Math.PI * 2;
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.45), mastMat);
+        arm.rotation.z = Math.PI / 2;
+        arm.rotation.y = ang;
+        anemometer.add(arm);
+
+        const cup = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8, 0, Math.PI), mastMat);
+        cup.position.set(Math.cos(ang) * 0.45, 0, Math.sin(ang) * 0.45);
+        anemometer.add(cup);
+      }
+      building.add(anemometer);
+      anemometerRotators.push(anemometer);
+
       return building;
     }
 
-
-    // =========================================================================
-    // 3D AUTONOMOUS OPERATIONS CREW & FLEET MODELS (5 Field Specialists)
-    // =========================================================================
-    let workerMeshes = [];
-    let inspectionDroneMesh = null;
-
-    function create3DWorkerFigure(config) {
-      const worker = new THREE.Group();
-      worker.name = `Worker_${config.id}`;
-
-      // Boots
-      const bootMat = new THREE.MeshStandardMaterial({ color: 0x1f2421, roughness: 0.8 });
-      const bootGeo = new THREE.BoxGeometry(0.24, 0.22, 0.42);
-      const leftBoot = new THREE.Mesh(bootGeo, bootMat);
-      leftBoot.position.set(-0.16, 0.11, 0.05);
-      leftBoot.castShadow = true;
-      const rightBoot = leftBoot.clone();
-      rightBoot.position.x = 0.16;
-      worker.add(leftBoot);
-      worker.add(rightBoot);
-
-      // Navy Work Pants / Legs
-      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
-      const legGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.82, 8);
-      const leftLeg = new THREE.Mesh(legGeo, pantsMat);
-      leftLeg.position.set(-0.16, 0.62, 0);
-      leftLeg.castShadow = true;
-      const rightLeg = leftLeg.clone();
-      rightLeg.position.x = 0.16;
-      worker.add(leftLeg);
-      worker.add(rightLeg);
-
-      // Torso with High-Vis Safety Vest
-      const torsoMat = new THREE.MeshStandardMaterial({
-        color: config.vestColor || 0xf97316, // Fluorescent orange or high-vis neon yellow
-        roughness: 0.65
-      });
-      const torsoGeo = new THREE.BoxGeometry(0.52, 0.72, 0.32);
-      const torso = new THREE.Mesh(torsoGeo, torsoMat);
-      torso.position.y = 1.38;
-      torso.castShadow = true;
-      torso.receiveShadow = true;
-      worker.add(torso);
-
-      // Silver Retroreflective Safety Stripes on Vest
-      const stripeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.4 });
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.08, 0.34), stripeMat);
-      stripe.position.y = 1.38;
-      worker.add(stripe);
-
-      // Head & Neck
-      const skinMat = new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.7 });
-      const headGeo = new THREE.SphereGeometry(0.18, 12, 12);
-      const head = new THREE.Mesh(headGeo, skinMat);
-      head.position.y = 1.92;
-      head.castShadow = true;
-      worker.add(head);
-
-      // Safety Hardhat
-      const hatMat = new THREE.MeshStandardMaterial({ color: config.hatColor || 0xfacc15, roughness: 0.5 });
-      const hatGeo = new THREE.SphereGeometry(0.22, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-      const hat = new THREE.Mesh(hatGeo, hatMat);
-      hat.position.y = 1.96;
-      hat.castShadow = true;
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.04, 12), hatMat);
-      brim.position.y = 1.94;
-      worker.add(hat);
-      worker.add(brim);
-
-      // Specialized Equipment Tool in Hand
-      if (config.tool === 'tablet') {
-        // SCADA Rugged Tablet
-        const tabletMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 });
-        const screenMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-        const tabBox = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.24, 0.04), tabletMat);
-        const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.20), screenMat);
-        tabBox.position.set(0.22, 1.35, 0.28);
-        tabBox.rotation.x = -Math.PI / 4;
-        screen.position.set(0.22, 1.35, 0.31);
-        screen.rotation.x = -Math.PI / 4;
-        worker.add(tabBox);
-        worker.add(screen);
-      } else if (config.tool === 'multimeter') {
-        // IV-Tester Multimeter & Test Probes
-        const meterMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.4 });
-        const meter = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.08), meterMat);
-        meter.position.set(0.24, 1.25, 0.24);
-        worker.add(meter);
-      } else if (config.tool === 'wash_rig') {
-        // High-Pressure Deionized Spray Wand
-        const wandMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8 });
-        const wand = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.4), wandMat);
-        wand.position.set(0.25, 1.2, 0.2);
-        wand.rotation.z = Math.PI / 6;
-        worker.add(wand);
-      } else if (config.tool === 'drone_gcs') {
-        // Drone Ground Control Station Remote
-        const gcsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3 });
-        const gcs = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.06), gcsMat);
-        gcs.position.set(0.0, 1.30, 0.26);
-        gcs.rotation.x = -Math.PI / 5;
-        worker.add(gcs);
-      }
-
-      // Metadata for raycasting and inspection clicks
-      worker.userData = {
-        workerId: config.id,
-        name: config.name,
-        role: config.role,
-        station: config.station,
-        type: 'PERSONNEL'
-      };
-
-      // Set recursive userData for all children meshes
-      worker.traverse((child) => {
-        if (child.isMesh) {
-          child.userData = worker.userData;
-        }
-      });
-
-      return worker;
-    }
-
-    // High-Resolution 3D Thermal Inspection Quadcopter Drone
+    // High-Resolution 3D Thermal Inspection Quadcopter Drone with Laser Cone
     function create3DInspectionDrone() {
       const drone = new THREE.Group();
       drone.name = 'ThermalInspectionDrone';
@@ -1626,7 +1841,7 @@
       const armMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8 });
       const propMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.65 });
       const rotorPositions = [[0.8, 0.8], [-0.8, 0.8], [0.8, -0.8], [-0.8, -0.8]];
-      
+
       drone.rotors = [];
       rotorPositions.forEach(([rx, rz]) => {
         const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.1), armMat);
@@ -1646,7 +1861,7 @@
         drone.rotors.push(prop);
       });
 
-      // Radiometric Thermal Gimbal Camera (Glowing cyan lens)
+      // Radiometric Thermal Gimbal Camera
       const camMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.9 });
       const lensMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4 });
       const gimbal = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), camMat);
@@ -1656,6 +1871,20 @@
       gimbal.position.y = -0.16;
       gimbal.add(lens);
       drone.add(gimbal);
+
+      // Animated Downward Holographic Thermal Laser Scan Frustum Cone
+      const coneGeo = new THREE.ConeGeometry(5.2, 12.0, 16, 1, true);
+      const coneMat = new THREE.MeshBasicMaterial({
+        color: 0x06b6d4,
+        transparent: true,
+        opacity: 0.22,
+        side: THREE.DoubleSide
+      });
+      const laserCone = new THREE.Mesh(coneGeo, coneMat);
+      laserCone.position.y = -6.0;
+      laserCone.visible = false;
+      drone.add(laserCone);
+      droneLaserConeMesh = laserCone;
 
       // Navigation Strobe Lights
       const strobeGeo = new THREE.SphereGeometry(0.06, 8, 8);
@@ -1682,12 +1911,17 @@
       const root = new THREE.Group();
       root.name = 'LandscapeSolarFarmRoot';
 
-      // 1. Vast Rolling Agricultural Farmland Terrain (380m x 380m)
+      // 1. Atmosphere Sky Dome
+      const skyDome = createAtmosphericSkyDome();
+      root.add(skyDome);
+      if (isFull) skyDomeMeshFull = skyDome; else skyDomeMeshMini = skyDome;
+
+      // 2. Rolling Farmland Terrain (380m x 380m)
       const terrainTexture = createFarmlandCanvasTexture();
       const terrainGeo = new THREE.PlaneGeometry(360, 360, 48, 48);
       const terrainMat = new THREE.MeshStandardMaterial({
         map: terrainTexture,
-        roughness: 0.9,
+        roughness: 0.92,
         metalness: 0.05
       });
       const terrain = new THREE.Mesh(terrainGeo, terrainMat);
@@ -1696,12 +1930,17 @@
       terrain.receiveShadow = true;
       root.add(terrain);
 
-      // Materials for Solar Tables and Steel Ground Racks
+      // High-Gloss Monocrystalline Solar Cell Texture & Aluminum Frame Materials
       const panelTexture = createSolarPanelTexture();
       const panelMat = new THREE.MeshStandardMaterial({
         map: panelTexture,
-        metalness: 0.6,
-        roughness: 0.22
+        metalness: 0.72,
+        roughness: 0.18
+      });
+      const frameMat = new THREE.MeshStandardMaterial({
+        color: 0xcfd8dc,
+        metalness: 0.92,
+        roughness: 0.18
       });
       const steelMat = new THREE.MeshStandardMaterial({
         color: 0x94a3b8,
@@ -1709,55 +1948,49 @@
         roughness: 0.3
       });
 
-      // 2. Photorealistic Racking & PV Tables: 22 Angled Parallel Rows
-      // Matching the exact trapezoid configuration from the user's photo
+      // 3. Photorealistic Racking & PV Tables: 22 Angled Parallel Rows
       const totalRows = 22;
-      const rowSpacing = 5.2; // 5.2m row pitch to prevent inter-row shading
+      const rowSpacing = 5.2; // 5.2m row pitch
       const panelWidth = 2.4;
       const panelLength = 1.4;
-      const tiltRad = 0.42; // ~24 degree optimal tilt
+      const tiltRad = 0.42; // ~24° optimal tilt
 
       let panelGlobalIndex = 0;
 
       for (let r = 0; r < totalRows; r++) {
-        // Calculate row start and length matching the real farm's angled perimeter
         const zPos = -55 + r * rowSpacing;
-        
+
         let rowModulesCount = 38;
         let xStart = -48;
-        
-        // Left wedge lead-in (Rows 0 to 6 taper outward just like in the photo)
+
+        // Left wedge lead-in (tapers outward exactly like photo)
         if (r < 7) {
           rowModulesCount = 14 + r * 4;
           xStart = -48 + (7 - r) * 3.8;
         } else if (r > 16) {
-          // Right taper along the road boundary
           rowModulesCount = 38 - (r - 16) * 3;
         }
 
         const rowGroup = new THREE.Group();
         rowGroup.position.set(0, 0, zPos);
 
-        // Ground-mounting vertical galvanized steel legs & diagonal purlins
+        // Ground-mounting vertical galvanized steel posts
         const legGeo = new THREE.CylinderGeometry(0.06, 0.06, 1.4, 6);
         const purlinGeo = new THREE.CylinderGeometry(0.04, 0.04, 1.6, 6);
 
         for (let col = 0; col < rowModulesCount; col += 4) {
           const lx = xStart + col * 2.45;
-          
-          // Front leg (shorter)
+
           const frontLeg = new THREE.Mesh(legGeo, steelMat);
           frontLeg.position.set(lx, 0.7, 0.4);
           frontLeg.castShadow = true;
           rowGroup.add(frontLeg);
 
-          // Rear leg (taller for tilt)
           const rearLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.9, 6), steelMat);
           rearLeg.position.set(lx, 0.95, -0.4);
           rearLeg.castShadow = true;
           rowGroup.add(rearLeg);
 
-          // Diagonal brace
           const brace = new THREE.Mesh(purlinGeo, steelMat);
           brace.position.set(lx, 0.85, 0);
           brace.rotation.x = tiltRad;
@@ -1765,7 +1998,7 @@
           rowGroup.add(brace);
         }
 
-        // Horizontal longitudinal torque tube running the full row length
+        // Horizontal longitudinal torque tube running full row length
         const rowWidth = rowModulesCount * 2.45;
         const tubeGeo = new THREE.CylinderGeometry(0.05, 0.05, rowWidth, 6);
         const tube = new THREE.Mesh(tubeGeo, steelMat);
@@ -1774,20 +2007,28 @@
         tube.castShadow = true;
         rowGroup.add(tube);
 
-        // Individual PV Modules across the row
+        // Individual High-Fidelity Framed PV Modules across the row
         for (let m = 0; m < rowModulesCount; m++) {
           const px = xStart + m * 2.45;
-          const panelGeo = new THREE.BoxGeometry(panelWidth, 0.06, panelLength);
-          const pMat = panelMat.clone();
-          const pMesh = new THREE.Mesh(panelGeo, pMat);
 
-          pMesh.rotation.x = tiltRad;
-          pMesh.position.set(px, 1.15, 0);
-          pMesh.castShadow = true;
-          pMesh.receiveShadow = false;
+          // Composite Framed Solar Panel (Silicon glass + Extruded aluminum border)
+          const panelGroup = new THREE.Group();
+          panelGroup.position.set(px, 1.15, 0);
+          panelGroup.rotation.x = tiltRad;
+
+          // Active Silicon Glass Face
+          const pMat = panelMat.clone();
+          const glassFace = new THREE.Mesh(new THREE.BoxGeometry(panelWidth - 0.06, 0.05, panelLength - 0.06), pMat);
+          glassFace.castShadow = true;
+          panelGroup.add(glassFace);
+
+          // Aluminum Frame Bezel
+          const frameBezel = new THREE.Mesh(new THREE.BoxGeometry(panelWidth, 0.04, panelLength), frameMat);
+          frameBezel.position.y = -0.01;
+          panelGroup.add(frameBezel);
 
           const pId = `PANEL_${String((panelGlobalIndex % 200) + 1).padStart(3, '0')}`;
-          pMesh.userData = {
+          glassFace.userData = {
             assetId: pId,
             index: panelGlobalIndex % 200,
             row: r + 1,
@@ -1796,68 +2037,82 @@
             status: 'NORMAL'
           };
 
-          rowGroup.add(pMesh);
+          rowGroup.add(panelGroup);
 
-          // Register in telemetry tracking array if within the 200 physical modules
           if (panelGlobalIndex < 200) {
-            panelMeshes.push({ id: pId, mesh: pMesh, platform: `ROW_${r + 1}`, index: panelGlobalIndex });
+            panelMeshes.push({ id: pId, mesh: glassFace, platform: `ROW_${r + 1}`, index: panelGlobalIndex });
           }
           panelGlobalIndex++;
         }
 
+        // Row-End DC Combiner Junction Box
+        const combiner = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.25), steelMat);
+        combiner.position.set(xStart + rowWidth + 0.3, 0.9, 0);
+        combiner.castShadow = true;
+        rowGroup.add(combiner);
+
         root.add(rowGroup);
       }
 
-      // 3. Central Inverter & Electrical Substation Shelter (Seen in photo next to the row edge)
+      // 4. Central Inverter Substation Cabin & Transformer Switchyard
       const cabin = createSubstationCabin();
       cabin.position.set(-28, 0, -2);
       cabin.userData = { assetId: 'INV_001', type: 'INVERTER' };
       root.add(cabin);
 
-      // 4. Procedural Countryside Trees & Agricultural Hedgerows (Matching photo)
-      // Trees lining the highway and perimeter
+      // 33 kV Step-up Power Transformer in Switchyard
+      const transformer = create3DTransformer();
+      transformer.position.set(-33, 0, -7.5);
+      root.add(transformer);
+
+      // O&M Field Operations Pickup Truck parked on gravel pad
+      const truck = create3DServiceTruck();
+      truck.position.set(-22, 0, 10);
+      truck.rotation.y = 0.4;
+      root.add(truck);
+
+      // 5. Industrial Perimeter Security Fence with Gate
+      const fence = createPerimeterSecurityFence(155, 150);
+      fence.position.set(0, 0, 0);
+      root.add(fence);
+
+      // 6. Procedural Countryside Trees & Hedgerows
       const treePositions = [
-        // Roadside trees along top highway
         [-70, 0, -65], [-50, 0, -58], [-30, 0, -52], [-10, 0, -45], [10, 0, -38], [30, 0, -32], [50, 0, -26], [70, 0, -20],
-        // Trees clustering around distant farmstead (top-center)
         [-15, 0, -85], [-8, 0, -92], [2, 0, -88], [12, 0, -95], [20, 0, -84],
-        // Tall cypress trees bordering sunflower field
         [65, 0, -75], [78, 0, -80], [90, 0, -76], [105, 0, -82],
-        // Western perimeter tree line
         [-85, 0, -10], [-88, 0, 15], [-90, 0, 40], [-86, 0, 65], [-82, 0, 90]
       ];
 
       treePositions.forEach(([tx, ty, tz], idx) => {
         const isCypress = idx >= 13 && idx <= 16;
-        const scale = 0.85 + (idx % 4) * 0.25;
+        const scale = 0.9 + (idx % 4) * 0.25;
         const tree = create3DTree(scale, isCypress);
         tree.position.set(tx, ty, tz);
         root.add(tree);
       });
 
-      // 5. Traditional French Farmstead Barns in Distant Background
+      // Distant European Barns and Silo
       const barnMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.8 });
       const barnRoofMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.6 });
-
-      const barn1 = new THREE.Mesh(new THREE.BoxGeometry(10, 5, 8), barnMat);
+      const barn1 = new THREE.Mesh(new THREE.BoxGeometry(11, 5, 8.5), barnMat);
       barn1.position.set(5, 2.5, -92);
       barn1.castShadow = true;
-      const roof1 = new THREE.Mesh(new THREE.ConeGeometry(7.5, 2.8, 4), barnRoofMat);
-      roof1.position.set(5, 6.4, -92);
+      const roof1 = new THREE.Mesh(new THREE.ConeGeometry(8.0, 3.0, 4), barnRoofMat);
+      roof1.position.set(5, 6.5, -92);
       roof1.rotation.y = Math.PI / 4;
       root.add(barn1);
       root.add(roof1);
 
-
-      // 6. Spawn the 5 Autonomous Plant Operations & Maintenance Personnel
+      // 7. Spawn the 5 Autonomous Plant Operations Specialists
       const crewConfigs = [
         {
           id: 'OP_001',
           name: 'Rajesh Sharma',
           role: 'Senior SCADA & Plant Control Engineer',
           station: 'Central Inverter Substation',
-          vestColor: 0x2563eb, // High-vis blue vest
-          hatColor: 0xffffff,  // White engineer hardhat
+          vestColor: 0x2563eb,
+          hatColor: 0xffffff,
           tool: 'tablet',
           pos: [-24.5, 0, -1.8],
           rotY: Math.PI / 2
@@ -1867,8 +2122,8 @@
           name: 'Elena Rostova',
           role: 'Field Diagnostics & String Technician',
           station: 'Row 8 Array Tables',
-          vestColor: 0x16a34a, // Green safety vest
-          hatColor: 0xfacc15,  // Yellow technician hardhat
+          vestColor: 0x16a34a,
+          hatColor: 0xfacc15,
           tool: 'multimeter',
           pos: [-8.0, 0, -16.0],
           rotY: 0.3
@@ -1878,7 +2133,7 @@
           name: 'Mateo Gomez',
           role: 'Environmental & Array Cleaning Specialist',
           station: 'Gravel Service Track & Wash Rig',
-          vestColor: 0x0284c7, // Cyan/sky safety vest
+          vestColor: 0x0284c7,
           hatColor: 0xffffff,
           tool: 'wash_rig',
           pos: [-34.0, 0, 18.0],
@@ -1889,7 +2144,7 @@
           name: 'Viktor Becker',
           role: 'High-Voltage Substation & Electrical Specialist',
           station: '33 kV Step-Up Transformer',
-          vestColor: 0xea580c, // High-vis orange vest
+          vestColor: 0xea580c,
           hatColor: 0xfacc15,
           tool: 'toolbox',
           pos: [-30.5, 0, -7.5],
@@ -1900,7 +2155,7 @@
           name: 'Aisha Al-Mansoor',
           role: 'Autonomous IR Drone Fleet Surveyor',
           station: 'Western Perimeter Drone Helipad',
-          vestColor: 0x9333ea, // Purple tech vest
+          vestColor: 0x9333ea,
           hatColor: 0xffffff,
           tool: 'drone_gcs',
           pos: [-50.0, 0, 4.0],
@@ -1925,7 +2180,32 @@
       return root;
     }
 
-    // Switch between Countryside Farmland (Photo Mode) and Floating Reservoir
+    // Toggle FLIR Radiometric Thermal IR Scan Mode
+    function toggleThermalMode() {
+      isThermalMode = !isThermalMode;
+
+      const btn = document.getElementById('btn-thermal-mode');
+      const lbl = document.getElementById('lbl-thermal-mode');
+      const hud = document.getElementById('flir-thermal-hud');
+
+      if (isThermalMode) {
+        if (btn) btn.className = 'px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold border border-amber-400 shadow-md shadow-amber-500/30 transition flex items-center gap-1.5 ml-1';
+        if (lbl) lbl.innerText = 'Exit Thermal IR';
+        if (hud) hud.classList.remove('hidden');
+        if (droneLaserConeMesh) droneLaserConeMesh.visible = true;
+      } else {
+        if (btn) btn.className = 'px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold border border-amber-500/40 shadow-sm transition flex items-center gap-1.5 ml-1';
+        if (lbl) lbl.innerText = 'FLIR Thermal IR';
+        if (hud) hud.classList.add('hidden');
+        if (droneLaserConeMesh) droneLaserConeMesh.visible = false;
+      }
+
+      // Re-apply live color coding immediately
+      if (window._lastFaultData) {
+        applyFaultVisualization(window._lastFaultData);
+      }
+    }
+
     function setEnvironmentMode(mode) {
       currentEnvironmentMode = mode;
       
@@ -2221,7 +2501,8 @@
       const miniContainer = document.getElementById('mini-3d-viewport');
       if (miniContainer) {
         miniScene = new THREE.Scene();
-        miniScene.background = new THREE.Color(0x0284c7);
+        miniScene.background = new THREE.Color(0x93c5fd);
+        miniScene.fog = new THREE.FogExp2(0xcfe6f8, 0.0022);
         miniCamera = new THREE.PerspectiveCamera(45, miniContainer.clientWidth / miniContainer.clientHeight, 0.1, 1000);
         miniCamera.position.set(-55, 52, 60);
 
@@ -2237,13 +2518,14 @@
         miniControls = new THREE.OrbitControls(miniCamera, miniRenderer.domElement);
         miniControls.enableDamping = true;
         miniControls.dampingFactor = 0.05;
+        miniControls.maxPolarAngle = Math.PI / 2 - 0.05;
         miniControls.target.set(10, 0, -8);
 
-        // Dynamic Sunlight & Ambient Sky
-        const ambLight = new THREE.AmbientLight(0xffffff, 0.6);
-        miniScene.add(ambLight);
-        miniDirLight = new THREE.DirectionalLight(0xffedd5, 1.2);
-        miniDirLight.position.set(50, 70, 30);
+        // Outdoor Natural Hemisphere Light (Sky ambient + Grass earth bounce)
+        const hemiMini = new THREE.HemisphereLight(0xe0f2fe, 0x3d4f26, 0.75);
+        miniScene.add(hemiMini);
+        miniDirLight = new THREE.DirectionalLight(0xffedd5, 1.35);
+        miniDirLight.position.set(65, 95, 45);
         miniScene.add(miniDirLight);
 
         const resMini = buildSolarFarm3D(miniScene, false);
@@ -2258,7 +2540,8 @@
       const fullContainer = document.getElementById('full-3d-viewport');
       if (fullContainer) {
         fullScene = new THREE.Scene();
-        fullScene.background = new THREE.Color(0x0284c7);
+        fullScene.background = new THREE.Color(0x93c5fd);
+        fullScene.fog = new THREE.FogExp2(0xcfe6f8, 0.0022);
         fullCamera = new THREE.PerspectiveCamera(45, fullContainer.clientWidth / fullContainer.clientHeight, 0.1, 1000);
         fullCamera.position.set(-68, 62, 74);
 
@@ -2268,28 +2551,30 @@
         fullRenderer.shadowMap.enabled = true;
         fullRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
         fullRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-        fullRenderer.toneMappingExposure = 1.18;
+        fullRenderer.toneMappingExposure = 1.16;
         fullContainer.appendChild(fullRenderer.domElement);
 
         fullControls = new THREE.OrbitControls(fullCamera, fullRenderer.domElement);
         fullControls.enableDamping = true;
         fullControls.dampingFactor = 0.05;
+        fullControls.maxPolarAngle = Math.PI / 2 - 0.05;
         fullControls.target.set(12, 0, -10);
 
-        const ambLight2 = new THREE.AmbientLight(0xffffff, 0.6);
-        fullScene.add(ambLight2);
-        fullDirLight = new THREE.DirectionalLight(0xffedd5, 1.4);
-        fullDirLight.position.set(60, 85, 45);
+        // Natural Outdoor Atmosphere Lighting
+        const hemiFull = new THREE.HemisphereLight(0xe0f2fe, 0x3d4f26, 0.82);
+        fullScene.add(hemiFull);
+        fullDirLight = new THREE.DirectionalLight(0xffedd5, 1.48);
+        fullDirLight.position.set(65, 95, 45);
         fullDirLight.castShadow = true;
         fullDirLight.shadow.mapSize.width = 2048;
         fullDirLight.shadow.mapSize.height = 2048;
         fullDirLight.shadow.camera.near = 1.0;
         fullDirLight.shadow.camera.far = 400;
-        fullDirLight.shadow.camera.left = -140;
-        fullDirLight.shadow.camera.right = 140;
-        fullDirLight.shadow.camera.top = 140;
-        fullDirLight.shadow.camera.bottom = -140;
-        fullDirLight.shadow.bias = -0.0003;
+        fullDirLight.shadow.camera.left = -150;
+        fullDirLight.shadow.camera.right = 150;
+        fullDirLight.shadow.camera.top = 150;
+        fullDirLight.shadow.camera.bottom = -150;
+        fullDirLight.shadow.bias = -0.0002;
         fullScene.add(fullDirLight);
 
         const resFull = buildSolarFarm3D(fullScene, true);
@@ -2439,20 +2724,31 @@
         p.group.rotation.z = Math.cos(elapsed * (waveFreq * 0.85) + p.phase) * tiltRoll;
       });
 
-      // Rotate inspection drone propellers and subtle hovering bobbing
-      if (inspectionDroneMesh) {
-        if (inspectionDroneMesh.rotors) {
-          inspectionDroneMesh.rotors.forEach(r => { r.rotation.y += 0.85; });
-        }
-        inspectionDroneMesh.position.y = 12.5 + Math.sin(elapsed * 2.2) * 0.35;
-        inspectionDroneMesh.position.x = -15 + Math.sin(elapsed * 0.4) * 8.0;
-        inspectionDroneMesh.rotation.y = Math.sin(elapsed * 0.4) * 0.2;
-      }
-
       // 2. Weather Mast 3-Cup Anemometer Rotation (Tied to real simulation wind speed)
       anemometerRotators.forEach(a => {
-        a.rotation.y += (currentWindSpeed * 0.035 + 0.015);
+        a.rotation.y += (currentWindSpeed * 0.038 + 0.015);
       });
+
+      // 2b. Autonomous Drone Flight Physics & Rotor Spin
+      if (inspectionDroneMesh) {
+        if (inspectionDroneMesh.rotors) {
+          inspectionDroneMesh.rotors.forEach(r => { r.rotation.y += 0.55; });
+        }
+        // Organic hovering bob
+        inspectionDroneMesh.position.y = 12.5 + Math.sin(elapsed * 1.8) * 0.35;
+        inspectionDroneMesh.position.x = -15.0 + Math.sin(elapsed * 0.4) * 4.5;
+        inspectionDroneMesh.rotation.y = Math.sin(elapsed * 0.4) * 0.15;
+
+        // Animated thermal cone sweep
+        if (droneLaserConeMesh && droneLaserConeMesh.visible) {
+          droneLaserConeMesh.rotation.y += 0.025;
+        }
+      }
+
+      // 2c. Service Truck Amber Beacon Pulse
+      if (truckBeaconMesh) {
+        truckBeaconMesh.material.color.setHex((Math.sin(elapsed * 8) > 0) ? 0xf59e0b : 0x78350f);
+      }
 
       // 3. Astronomical Solar Path & Sky Atmosphere Transition
       const solarAngle = ((currentTimeOfDay - 6.0) / 12.0) * Math.PI;
@@ -2726,16 +3022,36 @@
       const failedIndices = new Set(faults.panel_failure?.failed_indices || []);
       const shadedIndices = new Set(faults.partial_shading?.shaded_indices || []);
 
+      window._lastFaultData = faults;
+
       panelMeshes.forEach(p => {
         let color = COLOR_NORMAL;
         let status = 'NORMAL';
 
-        if (failedIndices.has(p.index)) {
-          color = COLOR_FAILED;
-          status = 'FAILED';
-        } else if (shadedIndices.has(p.index)) {
-          color = COLOR_SHADED;
-          status = 'SHADED';
+        const isFailed = failedIndices.has(p.index);
+        const isShaded = shadedIndices.has(p.index);
+
+        if (isThermalMode) {
+          // Radiometric FLIR Ironbow false-color mapping
+          if (isFailed) {
+            color = 0xffffff; // 85°C white-hot hotspot
+            status = 'FAILED (HOTSPOT 84°C)';
+          } else if (isShaded) {
+            color = 0xf97316; // 65°C shaded amber-orange
+            status = 'SHADED (HOT 63°C)';
+          } else {
+            color = 0x4338ca; // 42°C nominal operational indigo/purple
+            status = 'NORMAL (42.5°C)';
+          }
+        } else {
+          // Standard Photorealistic Solar Silicon Mode
+          if (isFailed) {
+            color = COLOR_FAILED;
+            status = 'FAILED';
+          } else if (isShaded) {
+            color = COLOR_SHADED;
+            status = 'SHADED';
+          }
         }
 
         p.mesh.material.color.setHex(color);
