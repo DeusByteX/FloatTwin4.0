@@ -2342,18 +2342,18 @@
         if (u && u.workerId) {
           container.style.cursor = 'pointer';
           if (tooltip && tooltipText) {
-            tooltipText.innerText = 👷  () - Click to View Crew Management;
-            tooltip.style.left = ${event.clientX - rect.left + 15}px;
-            tooltip.style.top = ${event.clientY - rect.top + 15}px;
+            tooltipText.innerText = `👷 ${u.name || u.workerId} (${u.role || 'O&M'}) - Click to View Crew Management`;
+            tooltip.style.left = `${event.clientX - rect.left + 15}px`;
+            tooltip.style.top = `${event.clientY - rect.top + 15}px`;
             tooltip.classList.remove('hidden');
           }
           return;
         } else if (u && u.assetId) {
           container.style.cursor = 'pointer';
           if (tooltip && tooltipText) {
-            tooltipText.innerText = ${u.assetId} () - Click to Inspect;
-            tooltip.style.left = ${event.clientX - rect.left + 15}px;
-            tooltip.style.top = ${event.clientY - rect.top + 15}px;
+            tooltipText.innerText = `${u.assetId} (${u.platform || 'Array'}) - Click to Inspect`;
+            tooltip.style.left = `${event.clientX - rect.left + 15}px`;
+            tooltip.style.top = `${event.clientY - rect.top + 15}px`;
             tooltip.classList.remove('hidden');
           }
           return;
@@ -3220,10 +3220,15 @@
     function dismissPreflightModal() {
       const m = document.getElementById('preflight-splash-modal');
       if (m) {
-        m.classList.add('opacity-0', 'transition-opacity', 'duration-300');
-        setTimeout(() => m.classList.add('hidden'), 300);
+        m.style.opacity = '0';
+        m.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => {
+          m.style.display = 'none';
+          m.classList.add('hidden');
+        }, 200);
       }
     }
+    window.dismissPreflightModal = dismissPreflightModal;
 
     async function checkPipelineHealth() {
       try {
@@ -3310,10 +3315,10 @@
 
           if (data.all_connected && pfSummary) {
             pfSummary.innerHTML = '<span class="text-emerald-400 font-bold flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span> All Pipeline Services Verified & Ready!</span>';
-            // Auto-dismiss modal after 1.8 seconds on successful first connection
+            // Auto-dismiss modal after 800ms on successful first connection
             if (!window._preflightDismissedOnce) {
               window._preflightDismissedOnce = true;
-              setTimeout(dismissPreflightModal, 1800);
+              setTimeout(dismissPreflightModal, 800);
             }
           }
         }
@@ -3461,7 +3466,12 @@
       setInterval(pollCrewData, 2500);
       pollCrewData();
 
-      // 2. Initialize 3D Graphics Engine with error protection
+      // 2. Fallback auto-dismiss safeguard so user is never blocked
+      setTimeout(() => {
+        dismissPreflightModal();
+      }, 2500);
+
+      // 3. Initialize 3D Graphics Engine with error protection
       try {
         init3D();
       } catch (err) {

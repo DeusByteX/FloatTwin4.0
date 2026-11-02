@@ -13,6 +13,7 @@ import time
 import socket
 import subprocess
 import threading
+import webbrowser
 from pathlib import Path
 
 # Add project root to path
@@ -47,9 +48,10 @@ def ensure_mqtt_broker():
                 cwd=str(PROJECT_ROOT),
                 creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
             )
-            time.sleep(1.0)
-            if check_tcp_port(1883):
-                return True, "Started Automatically (Port 1883)"
+            for _ in range(12):
+                time.sleep(0.4)
+                if check_tcp_port(1883):
+                    return True, "Started Automatically (Port 1883)"
         except Exception as e:
             return False, f"Failed to spawn broker: {e}"
     return False, "Offline (Run 'node mqtt/broker.js')"
@@ -60,6 +62,24 @@ def ensure_nodered_gateway():
     if check_tcp_port(1880):
         return True, "Active (Listening on Port 1880)"
     
+    # Method 1: Direct node execution (fast & background)
+    nodered_script = Path(r"C:\Users\adity\AppData\Roaming\npm\node_modules\node-red\red.js")
+    nodered_dir = PROJECT_ROOT / "node_red"
+    if nodered_script.exists():
+        try:
+            subprocess.Popen(
+                ["node", str(nodered_script), "--userDir", str(nodered_dir), "--port", "1880"],
+                cwd=str(PROJECT_ROOT),
+                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+            )
+            for _ in range(16):
+                time.sleep(0.5)
+                if check_tcp_port(1880):
+                    return True, "Started Automatically (Port 1880)"
+        except Exception:
+            pass
+
+    # Method 2: Batch file fallback
     nodered_bat = PROJECT_ROOT / "launch_nodered.bat"
     if nodered_bat.exists():
         try:
@@ -68,9 +88,10 @@ def ensure_nodered_gateway():
                 cwd=str(PROJECT_ROOT),
                 creationflags=subprocess.CREATE_NEW_CONSOLE if sys.platform == "win32" else 0,
             )
-            time.sleep(2.0)
-            if check_tcp_port(1880):
-                return True, "Started Automatically (Port 1880)"
+            for _ in range(16):
+                time.sleep(0.5)
+                if check_tcp_port(1880):
+                    return True, "Started Automatically (Port 1880)"
         except Exception:
             pass
     return False, "Offline (Run launch_nodered.bat)"
@@ -84,7 +105,7 @@ def start_backend_server():
     uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")
 
 
-def wait_for_server(timeout=15):
+def wait_for_server(timeout=20):
     """Waits until the backend server is responding."""
     start_time = time.time()
     while time.time() - start_time < timeout:
@@ -119,7 +140,7 @@ def run_preflight_diagnostics():
         print("  [*] Launching FastAPI Physics Backend (8000)   : Initializing in background...")
         server_thread = threading.Thread(target=start_backend_server, daemon=True)
         server_thread.start()
-        server_ready = wait_for_server(timeout=15)
+        server_ready = wait_for_server(timeout=20)
         mark_api = "[✓]" if server_ready else "[X]"
         status_api = "Online & Healthy" if server_ready else "Timeout"
     else:
@@ -129,7 +150,7 @@ def run_preflight_diagnostics():
 
     # 4. Pipeline Connectivity
     try:
-        r = requests.get("http://127.0.0.1:8000/api/system/pipeline-health", timeout=2)
+        r = requests.get("http://127.0.0.1:8000/api/system/pipeline-health", timeout=3)
         if r.status_code == 200:
             pdata = r.json()
             pstatus = pdata.get("overall_status", "CONNECTED")
@@ -142,12 +163,24 @@ def run_preflight_diagnostics():
     print("=" * 76)
     print("  Host Application : http://127.0.0.1:8000")
     print("  Node-RED SCADA   : http://127.0.0.1:1880/ui/")
-    print("  Launching Native Desktop 3D Software Window...")
+    print("  Opening Web Browser & Native Desktop 3D Software Window...")
     print("=" * 76 + "\n")
+
+
+def auto_open_browser():
+    """Opens the application in the user's default web browser."""
+    try:
+        time.sleep(1.0)
+        webbrowser.open("http://127.0.0.1:8000")
+    except Exception as e:
+        print(f"[WARN] Could not auto-launch browser: {e}")
 
 
 def main():
     run_preflight_diagnostics()
+
+    # Automatically open in user's default web browser in background
+    threading.Thread(target=auto_open_browser, daemon=True).start()
 
     # Launch native desktop application window
     window = webview.create_window(
