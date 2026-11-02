@@ -1211,6 +1211,8 @@
     const platformObjects = []; // Array of { group: THREE.Group, phase: number }
     const anemometerRotators = []; // Array of THREE.Group
     const terrainMeshes = []; // Array of THREE.Mesh surrounding mountain ridges
+    let workerMeshes = []; // Array of 3D worker figures
+    let inspectionDroneMesh = null; // Aerial thermal drone
     let miniDirLight, fullDirLight;
     let waterMeshMini, waterMeshFull;
     let starFieldMini, starFieldFull;
@@ -1815,6 +1817,123 @@
       anemometerRotators.push(anemometer);
 
       return building;
+    }
+
+    function create3DWorkerFigure(config) {
+      const worker = new THREE.Group();
+      worker.name = `Worker_${config.id}`;
+
+      // Boots
+      const bootMat = new THREE.MeshStandardMaterial({ color: 0x1f2421, roughness: 0.8 });
+      const bootGeo = new THREE.BoxGeometry(0.24, 0.22, 0.42);
+      const leftBoot = new THREE.Mesh(bootGeo, bootMat);
+      leftBoot.position.set(-0.16, 0.11, 0.05);
+      leftBoot.castShadow = true;
+      const rightBoot = leftBoot.clone();
+      rightBoot.position.x = 0.16;
+      worker.add(leftBoot);
+      worker.add(rightBoot);
+
+      // Navy Work Pants / Legs
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
+      const legGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.82, 8);
+      const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+      leftLeg.position.set(-0.16, 0.62, 0);
+      leftLeg.castShadow = true;
+      const rightLeg = leftLeg.clone();
+      rightLeg.position.x = 0.16;
+      worker.add(leftLeg);
+      worker.add(rightLeg);
+
+      // Torso with High-Vis Safety Vest
+      const torsoMat = new THREE.MeshStandardMaterial({
+        color: config.vestColor || 0xf97316, // Fluorescent orange or high-vis neon yellow
+        roughness: 0.65
+      });
+      const torsoGeo = new THREE.BoxGeometry(0.52, 0.72, 0.32);
+      const torso = new THREE.Mesh(torsoGeo, torsoMat);
+      torso.position.y = 1.38;
+      torso.castShadow = true;
+      torso.receiveShadow = true;
+      worker.add(torso);
+
+      // Silver Retroreflective Safety Stripes on Vest
+      const stripeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.4 });
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.08, 0.34), stripeMat);
+      stripe.position.y = 1.38;
+      worker.add(stripe);
+
+      // Head & Neck
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.7 });
+      const headGeo = new THREE.SphereGeometry(0.18, 12, 12);
+      const head = new THREE.Mesh(headGeo, skinMat);
+      head.position.y = 1.92;
+      head.castShadow = true;
+      worker.add(head);
+
+      // Safety Hardhat
+      const hatMat = new THREE.MeshStandardMaterial({ color: config.hatColor || 0xfacc15, roughness: 0.5 });
+      const hatGeo = new THREE.SphereGeometry(0.22, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+      const hat = new THREE.Mesh(hatGeo, hatMat);
+      hat.position.y = 1.96;
+      hat.castShadow = true;
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.04, 12), hatMat);
+      brim.position.y = 1.94;
+      worker.add(hat);
+      worker.add(brim);
+
+      // Specialized Equipment Tool in Hand
+      if (config.tool === 'tablet') {
+        // SCADA Rugged Tablet
+        const tabletMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 });
+        const screenMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const tabBox = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.24, 0.04), tabletMat);
+        const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.20), screenMat);
+        tabBox.position.set(0.22, 1.35, 0.28);
+        tabBox.rotation.x = -Math.PI / 4;
+        screen.position.set(0.22, 1.35, 0.31);
+        screen.rotation.x = -Math.PI / 4;
+        worker.add(tabBox);
+        worker.add(screen);
+      } else if (config.tool === 'multimeter') {
+        // IV-Tester Multimeter & Test Probes
+        const meterMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.4 });
+        const meter = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.08), meterMat);
+        meter.position.set(0.24, 1.25, 0.24);
+        worker.add(meter);
+      } else if (config.tool === 'wash_rig') {
+        // High-Pressure Deionized Spray Wand
+        const wandMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8 });
+        const wand = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.4), wandMat);
+        wand.position.set(0.25, 1.2, 0.2);
+        wand.rotation.z = Math.PI / 6;
+        worker.add(wand);
+      } else if (config.tool === 'drone_gcs') {
+        // Drone Ground Control Station Remote
+        const gcsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3 });
+        const gcs = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.06), gcsMat);
+        gcs.position.set(0.0, 1.30, 0.26);
+        gcs.rotation.x = -Math.PI / 5;
+        worker.add(gcs);
+      }
+
+      // Metadata for raycasting and inspection clicks
+      worker.userData = {
+        workerId: config.id,
+        name: config.name,
+        role: config.role,
+        station: config.station,
+        type: 'PERSONNEL'
+      };
+
+      // Set recursive userData for all children meshes
+      worker.traverse((child) => {
+        if (child.isMesh) {
+          child.userData = worker.userData;
+        }
+      });
+
+      return worker;
     }
 
     // High-Resolution 3D Thermal Inspection Quadcopter Drone with Laser Cone
