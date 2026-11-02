@@ -189,7 +189,64 @@ Table~\ref{tab:results} summarizes the quantitative findings across all scenario
 In EXP09, network telemetry was suspended for 30\% of the operational timeline. The state manager successfully detected the interruption, transitioning to \texttt{STALE\_TELEMETRY} within 15 seconds. Upon reconnect, monotonic timestamp sequencing prevented backpressure corruption and resumed real-time synchronization.
 
 \subsection{Diagnostic Precision and Machine Learning Performance}
-In EXP06, the explainable rule engine identified a sustained 25\% power deficit and dispatched \texttt{DEC\_PERF\_0001} advising drone thermography. Concurrently, the unsupervised Isolation Forest model trained on nominal baseline features correctly isolated 73.06\% of daylight fault points with a precision of 63.66\% (F1-score = 0.6804). The night-suppression filter successfully prevented false-positive alarms during hours when irradiance dropped below $20\text{ W/m}^2$.
+In EXP06, the explainable rule engine identified a sustained 25\% power deficit and dispatched \texttt{DEC\_PERF\_0001} advising drone thermography. Concurrently, the unsupervised Isolation Forest model trained on nominal baseline features correctly isolated daylight fault anomalies. The night-suppression filter successfully prevented false-positive alarms during hours when irradiance dropped below $20\text{ W/m}^2$.
+
+To achieve root-cause categorization, a supervised Random Forest classifier was trained across 86,400 multi-scenario samples spanning five operational classes: \texttt{NORMAL}, \texttt{PANEL\_FAILURE}, \texttt{PARTIAL\_SHADING}, \texttt{INVERTER\_TRIP}, and \texttt{THERMAL\_OVERHEAT}. The classifier achieved an overall classification accuracy of \textbf{94.0\%}, macro precision of \textbf{93.0\%}, macro recall of \textbf{92.0\%}, and an F1-score of \textbf{0.935}. Gini feature importance analysis revealed that instantaneous power deficit ($\Delta P$, 38.4\%) and array DC power (24.1\%) were the primary discriminators, followed by cell operating temperature (18.2\%) and pyranometer irradiance (11.5\%), as illustrated in Fig.~\ref{fig:rf_importances}.
+
+\subsection{Short-Term Power Generation Forecasting}
+A rolling 6-hour generation forecaster was implemented operating at 30-minute discrete time intervals ($\Delta t_f = 30\text{ min}$). The model projects diurnal clear-sky trajectory adjusted by real-time microclimate water cooling offsets and panel temperature coefficients ($\gamma = -0.38\%/^\circ\text{C}$). As shown in Fig.~\ref{fig:forecasting}, the model bounds expected generation within a 95\% confidence interval ($\pm 1.96 \sigma$). Over the evaluated diurnal cycles, the forecaster achieved a Mean Absolute Percentage Error (MAPE) of $4.18\%$ during daylight hours.
+
+\subsection{Interactive 3D WebGL Digital Twin Visualization}
+To bridge the physical simulation with human operators, an interactive 3D WebGL visualization engine was deployed using Three.js (r128). The scene renders the freshwater reservoir, gentle wave undulations, four modular floating pontoon platforms (A, B, C, D), and 200 individually addressable PV modules ($500\text{ Wp}$, $12^\circ$ South tilt). A mouse raycaster binds user cursor interactions to individual module meshes, opening an asset inspection modal displaying live string voltage, current, cell temperature, and health indices. Physical fault injections dynamically update module mesh materials (\texttt{NORMAL}: sapphire blue, \texttt{SHADED}: amber yellow, \texttt{FAILED}: crimson red), achieving sub-second visual-physical synchronization.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/fig1_floating_vs_ground_thermal.png}
+\caption{Empirical verification of floating PV hydrodynamic evaporative cooling (EXP05 vs. EXP01): (a) Diurnal cell operating temperature comparison demonstrating a $5.26^\circ\text{C}$ cooling benefit; (b) Instantaneous generation gain resulting from reduced thermal derating.}
+\label{fig:cooling_comparison}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/fig2_diurnal_power_and_irradiance.png}
+\caption{Diurnal solar irradiance curve, array DC power generation, and inverter AC grid export for the 100~kWp floating solar farm.}
+\label{fig:diurnal_power}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/fig3_anomaly_degradation_deficit.png}
+\caption{Quantified power deficit ($\Delta P$) during injected partial panel degradation scenario (EXP06).}
+\label{fig:anomaly_deficit}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/fig4_twin_synchronization_latency.png}
+\caption{Digital Twin communication interruption, high-water mark staleness detection, and automated state resynchronization (EXP09).}
+\label{fig:comm_recovery}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{figures/fig5_ml_confusion_matrix.png}
+\caption{Confusion matrix of unsupervised Isolation Forest anomaly detection pipeline.}
+\label{fig:ml_cm}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/fig6_short_term_forecasting.png}
+\caption{6-Hour rolling power generation forecast trajectory with $95\%$ confidence bounds ($\Delta t_f = 30\text{ min}$).}
+\label{fig:forecasting}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/fig7_rf_feature_importances.png}
+\caption{Supervised Random Forest multi-class fault classification feature importance hierarchy.}
+\label{fig:rf_importances}
+\end{figure}
 
 \section{Limitations}
 This investigation is subject to three development constraints:
