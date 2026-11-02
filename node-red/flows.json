@@ -48,7 +48,11 @@
     "rh": 0,
     "x": 170,
     "y": 120,
-    "wires": [["node_json_parser"]]
+    "wires": [
+      [
+        "node_json_parser"
+      ]
+    ]
   },
   {
     "id": "node_json_parser",
@@ -60,7 +64,11 @@
     "pretty": false,
     "x": 420,
     "y": 120,
-    "wires": [["node_schema_validator"]]
+    "wires": [
+      [
+        "node_schema_validator"
+      ]
+    ]
   },
   {
     "id": "node_schema_validator",
@@ -74,7 +82,15 @@
     "finalize": "",
     "x": 680,
     "y": 120,
-    "wires": [["node_topic_router", "node_subsystems_router"], ["node_error_logger"]]
+    "wires": [
+      [
+        "node_topic_router",
+        "node_subsystems_router"
+      ],
+      [
+        "node_error_logger"
+      ]
+    ]
   },
   {
     "id": "node_global_error_catch",
@@ -85,7 +101,11 @@
     "uncaught": false,
     "x": 680,
     "y": 60,
-    "wires": [["node_error_logger"]]
+    "wires": [
+      [
+        "node_error_logger"
+      ]
+    ]
   },
   {
     "id": "node_error_logger",
@@ -112,12 +132,36 @@
     "property": "topic",
     "propertyType": "msg",
     "rules": [
-      { "t": "eq", "v": "floattwin/farm01/environment", "vt": "str" },
-      { "t": "eq", "v": "floattwin/farm01/electrical", "vt": "str" },
-      { "t": "eq", "v": "floattwin/farm01/twin/state", "vt": "str" },
-      { "t": "eq", "v": "floattwin/farm01/status", "vt": "str" },
-      { "t": "eq", "v": "floattwin/farm01/alerts", "vt": "str" },
-      { "t": "eq", "v": "floattwin/farm01/decision", "vt": "str" }
+      {
+        "t": "eq",
+        "v": "floattwin/farm01/environment",
+        "vt": "str"
+      },
+      {
+        "t": "eq",
+        "v": "floattwin/farm01/electrical",
+        "vt": "str"
+      },
+      {
+        "t": "eq",
+        "v": "floattwin/farm01/twin/state",
+        "vt": "str"
+      },
+      {
+        "t": "eq",
+        "v": "floattwin/farm01/status",
+        "vt": "str"
+      },
+      {
+        "t": "eq",
+        "v": "floattwin/farm01/alerts",
+        "vt": "str"
+      },
+      {
+        "t": "eq",
+        "v": "floattwin/farm01/decision",
+        "vt": "str"
+      }
     ],
     "checkall": "true",
     "repair": false,
@@ -125,12 +169,24 @@
     "x": 200,
     "y": 280,
     "wires": [
-      ["node_format_env_line"],
-      ["node_format_elec_line"],
-      ["node_format_twin_line"],
-      ["node_process_status"],
-      ["node_process_fault"],
-      ["node_process_decision"]
+      [
+        "node_format_env_line"
+      ],
+      [
+        "node_format_elec_line"
+      ],
+      [
+        "node_format_twin_line"
+      ],
+      [
+        "node_process_status"
+      ],
+      [
+        "node_process_fault"
+      ],
+      [
+        "node_process_decision"
+      ]
     ]
   },
   {
@@ -141,11 +197,31 @@
     "property": "topic",
     "propertyType": "msg",
     "rules": [
-      { "t": "eq", "v": "floattwin/farm01/panels", "vt": "str" },
-      { "t": "eq", "v": "floattwin/farm01/platforms", "vt": "str" },
-      { "t": "eq", "v": "floattwin/farm01/inverters", "vt": "str" },
-      { "t": "eq", "v": "floattwin/farm01/faults", "vt": "str" },
-      { "t": "eq", "v": "floattwin/farm01/system/status", "vt": "str" }
+      {
+        "t": "eq",
+        "v": "floattwin/farm01/panels",
+        "vt": "str"
+      },
+      {
+        "t": "eq",
+        "v": "floattwin/farm01/platforms",
+        "vt": "str"
+      },
+      {
+        "t": "eq",
+        "v": "floattwin/farm01/inverters",
+        "vt": "str"
+      },
+      {
+        "t": "eq",
+        "v": "floattwin/farm01/faults",
+        "vt": "str"
+      },
+      {
+        "t": "eq",
+        "v": "floattwin/farm01/system/status",
+        "vt": "str"
+      }
     ],
     "checkall": "true",
     "repair": false,
@@ -153,11 +229,21 @@
     "x": 200,
     "y": 420,
     "wires": [
-      ["node_format_panel_line"],
-      ["node_format_platform_line"],
-      ["node_format_inverter_line"],
-      ["node_process_fault"],
-      ["node_process_status"]
+      [
+        "node_format_panel_line"
+      ],
+      [
+        "node_format_platform_line"
+      ],
+      [
+        "node_format_inverter_line"
+      ],
+      [
+        "node_process_fault"
+      ],
+      [
+        "node_process_status"
+      ]
     ]
   },
   {
@@ -170,7 +256,11 @@
     "noerr": 0,
     "x": 520,
     "y": 220,
-    "wires": [["node_influx_writer"]]
+    "wires": [
+      [
+        "node_influx_writer"
+      ]
+    ]
   },
   {
     "id": "node_format_elec_line",
@@ -182,7 +272,11 @@
     "noerr": 0,
     "x": 510,
     "y": 260,
-    "wires": [["node_influx_writer"]]
+    "wires": [
+      [
+        "node_influx_writer"
+      ]
+    ]
   },
   {
     "id": "node_format_panel_line",
@@ -194,7 +288,11 @@
     "noerr": 0,
     "x": 500,
     "y": 300,
-    "wires": [["node_influx_writer"]]
+    "wires": [
+      [
+        "node_influx_writer"
+      ]
+    ]
   },
   {
     "id": "node_format_platform_line",
@@ -206,7 +304,11 @@
     "noerr": 0,
     "x": 510,
     "y": 340,
-    "wires": [["node_influx_writer"]]
+    "wires": [
+      [
+        "node_influx_writer"
+      ]
+    ]
   },
   {
     "id": "node_format_inverter_line",
@@ -218,7 +320,11 @@
     "noerr": 0,
     "x": 510,
     "y": 380,
-    "wires": [["node_influx_writer"]]
+    "wires": [
+      [
+        "node_influx_writer"
+      ]
+    ]
   },
   {
     "id": "node_process_fault",
@@ -230,7 +336,11 @@
     "noerr": 0,
     "x": 500,
     "y": 140,
-    "wires": [["node_influx_writer"]]
+    "wires": [
+      [
+        "node_influx_writer"
+      ]
+    ]
   },
   {
     "id": "node_process_status",
@@ -242,7 +352,11 @@
     "noerr": 0,
     "x": 510,
     "y": 200,
-    "wires": [["node_influx_writer"]]
+    "wires": [
+      [
+        "node_influx_writer"
+      ]
+    ]
   },
   {
     "id": "node_format_twin_line",
@@ -254,7 +368,11 @@
     "noerr": 0,
     "x": 510,
     "y": 420,
-    "wires": [["node_influx_writer"]]
+    "wires": [
+      [
+        "node_influx_writer"
+      ]
+    ]
   },
   {
     "id": "node_process_decision",
@@ -266,7 +384,11 @@
     "noerr": 0,
     "x": 510,
     "y": 460,
-    "wires": [["node_influx_writer"]]
+    "wires": [
+      [
+        "node_influx_writer"
+      ]
+    ]
   },
   {
     "id": "node_influx_writer",
@@ -283,12 +405,26 @@
     "authType": "",
     "senderr": false,
     "headers": [
-      { "keyType": "other", "keyValue": "Authorization", "valueType": "other", "valueValue": "Token floattwin-super-secret-admin-token-2026" },
-      { "keyType": "other", "keyValue": "Content-Type", "valueType": "other", "valueValue": "text/plain; charset=utf-8" }
+      {
+        "keyType": "other",
+        "keyValue": "Authorization",
+        "valueType": "other",
+        "valueValue": "Token floattwin-super-secret-admin-token-2026"
+      },
+      {
+        "keyType": "other",
+        "keyValue": "Content-Type",
+        "valueType": "other",
+        "valueValue": "text/plain; charset=utf-8"
+      }
     ],
     "x": 800,
     "y": 260,
-    "wires": [["node_debug_influx_res"]]
+    "wires": [
+      [
+        "node_debug_influx_res"
+      ]
+    ]
   },
   {
     "id": "node_debug_influx_res",
@@ -305,6 +441,746 @@
     "statusType": "auto",
     "x": 1050,
     "y": 260,
+    "wires": []
+  },
+  {
+    "id": "tab_floattwin_operations",
+    "type": "tab",
+    "label": "4. Server Operations & Control",
+    "disabled": false,
+    "info": "Interactive bidirectional control between Node-RED and FloatTwin FastAPI Simulation Server (http://127.0.0.1:8000)."
+  },
+  {
+    "id": "ui_base_floattwin",
+    "type": "ui_base",
+    "name": "FloatTwin Dark SCADA Theme",
+    "theme": {
+      "name": "theme-dark",
+      "lightTheme": {
+        "default": "#0094CE",
+        "baseColor": "#0094CE",
+        "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif",
+        "edited": true
+      },
+      "darkTheme": {
+        "default": "#2d3748",
+        "baseColor": "#1a202c",
+        "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif",
+        "edited": true
+      },
+      "themeState": {
+        "base-color": {
+          "default": "#0094CE",
+          "value": "#0094CE",
+          "edited": false
+        },
+        "page-titlebar-backgroundColor": {
+          "value": "#1a202c",
+          "edited": false
+        },
+        "page-backgroundColor": {
+          "value": "#0f172a",
+          "edited": false
+        },
+        "page-sidebar-backgroundColor": {
+          "value": "#1e293b",
+          "edited": false
+        },
+        "group-textColor": {
+          "value": "#38bdf8",
+          "edited": false
+        },
+        "group-borderColor": {
+          "value": "#334155",
+          "edited": false
+        },
+        "group-backgroundColor": {
+          "value": "#1e293b",
+          "edited": false
+        },
+        "widget-textColor": {
+          "value": "#f8fafc",
+          "edited": false
+        },
+        "widget-backgroundColor": {
+          "value": "#2563eb",
+          "edited": false
+        }
+      },
+      "angularTheme": {
+        "primary": "indigo",
+        "acc": "blue",
+        "warn": "red",
+        "background": "grey"
+      }
+    },
+    "site": {
+      "name": "FloatTwin 4.0 SCADA Operations",
+      "hideToolbar": "false",
+      "allowSwipe": "false",
+      "lockMenu": "false",
+      "allowTempTheme": "true",
+      "dateFormat": "DD/MM/YYYY",
+      "sizes": {
+        "sx": 48,
+        "sy": 48,
+        "gx": 6,
+        "gy": 6,
+        "cx": 6,
+        "cy": 6,
+        "px": 0,
+        "py": 0
+      }
+    }
+  },
+  {
+    "id": "ui_tab_floattwin",
+    "type": "ui_tab",
+    "name": "FloatTwin Digital Twin SCADA",
+    "icon": "dashboard",
+    "order": 1,
+    "disabled": false,
+    "hidden": false
+  },
+  {
+    "id": "ui_group_controls",
+    "type": "ui_group",
+    "name": "Simulation & Plant Operations",
+    "tab": "ui_tab_floattwin",
+    "order": 1,
+    "disp": true,
+    "width": 6,
+    "collapse": false
+  },
+  {
+    "id": "ui_group_weather",
+    "type": "ui_group",
+    "name": "Microclimate & Weather Overrides",
+    "tab": "ui_tab_floattwin",
+    "order": 2,
+    "disp": true,
+    "width": 6,
+    "collapse": false
+  },
+  {
+    "id": "ui_group_telemetry",
+    "type": "ui_group",
+    "name": "Live SCADA Telemetry",
+    "tab": "ui_tab_floattwin",
+    "order": 3,
+    "disp": true,
+    "width": 6,
+    "collapse": false
+  },
+  {
+    "id": "inject_start_sim",
+    "type": "inject",
+    "z": "tab_floattwin_operations",
+    "name": "\u25b6 Start Simulation",
+    "props": [],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "x": 160,
+    "y": 80,
+    "wires": [
+      [
+        "http_post_start_sim"
+      ]
+    ]
+  },
+  {
+    "id": "ui_btn_start_sim",
+    "type": "ui_button",
+    "z": "tab_floattwin_operations",
+    "name": "Start Sim UI Button",
+    "group": "ui_group_controls",
+    "order": 1,
+    "width": 3,
+    "height": 1,
+    "passthru": false,
+    "label": "\u25b6 Start Sim",
+    "tooltip": "Resume real-time simulation background loop",
+    "color": "#ffffff",
+    "bgcolor": "#16a34a",
+    "icon": "fa-play",
+    "payload": "",
+    "payloadType": "str",
+    "topic": "topic",
+    "topicType": "msg",
+    "x": 160,
+    "y": 120,
+    "wires": [
+      [
+        "http_post_start_sim"
+      ]
+    ]
+  },
+  {
+    "id": "http_post_start_sim",
+    "type": "http request",
+    "z": "tab_floattwin_operations",
+    "name": "POST /api/simulation/start",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://127.0.0.1:8000/api/simulation/start",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 480,
+    "y": 100,
+    "wires": [
+      [
+        "debug_server_op_res"
+      ]
+    ]
+  },
+  {
+    "id": "inject_stop_sim",
+    "type": "inject",
+    "z": "tab_floattwin_operations",
+    "name": "\u23f9 Stop Simulation",
+    "props": [],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "x": 160,
+    "y": 180,
+    "wires": [
+      [
+        "http_post_stop_sim"
+      ]
+    ]
+  },
+  {
+    "id": "ui_btn_stop_sim",
+    "type": "ui_button",
+    "z": "tab_floattwin_operations",
+    "name": "Stop Sim UI Button",
+    "group": "ui_group_controls",
+    "order": 2,
+    "width": 3,
+    "height": 1,
+    "passthru": false,
+    "label": "\u23f9 Stop Sim",
+    "tooltip": "Pause real-time simulation engine",
+    "color": "#ffffff",
+    "bgcolor": "#dc2626",
+    "icon": "fa-stop",
+    "payload": "",
+    "payloadType": "str",
+    "topic": "topic",
+    "topicType": "msg",
+    "x": 160,
+    "y": 220,
+    "wires": [
+      [
+        "http_post_stop_sim"
+      ]
+    ]
+  },
+  {
+    "id": "http_post_stop_sim",
+    "type": "http request",
+    "z": "tab_floattwin_operations",
+    "name": "POST /api/simulation/stop",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://127.0.0.1:8000/api/simulation/stop",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 480,
+    "y": 200,
+    "wires": [
+      [
+        "debug_server_op_res"
+      ]
+    ]
+  },
+  {
+    "id": "inject_reset_sim",
+    "type": "inject",
+    "z": "tab_floattwin_operations",
+    "name": "\u21ba Reset Baseline",
+    "props": [],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "x": 160,
+    "y": 280,
+    "wires": [
+      [
+        "http_post_reset_sim"
+      ]
+    ]
+  },
+  {
+    "id": "ui_btn_reset_sim",
+    "type": "ui_button",
+    "z": "tab_floattwin_operations",
+    "name": "Reset Sim UI Button",
+    "group": "ui_group_controls",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "label": "\u21ba Reset Sim Baseline & Clear Faults",
+    "tooltip": "Reset digital twin and simulation to baseline",
+    "color": "#ffffff",
+    "bgcolor": "#475569",
+    "icon": "fa-refresh",
+    "payload": "",
+    "payloadType": "str",
+    "topic": "topic",
+    "topicType": "msg",
+    "x": 160,
+    "y": 320,
+    "wires": [
+      [
+        "http_post_reset_sim"
+      ]
+    ]
+  },
+  {
+    "id": "http_post_reset_sim",
+    "type": "http request",
+    "z": "tab_floattwin_operations",
+    "name": "POST /api/simulation/reset",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://127.0.0.1:8000/api/simulation/reset",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 480,
+    "y": 300,
+    "wires": [
+      [
+        "debug_server_op_res"
+      ]
+    ]
+  },
+  {
+    "id": "inject_trip_inverter",
+    "type": "inject",
+    "z": "tab_floattwin_operations",
+    "name": "\u26a1 Trip Inverter",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "{\"action\": \"trip_inverter\", \"reason\": \"Node-RED Emergency SCADA Trip\"}",
+    "payloadType": "json",
+    "x": 160,
+    "y": 380,
+    "wires": [
+      [
+        "http_post_faults"
+      ]
+    ]
+  },
+  {
+    "id": "ui_btn_trip_inverter",
+    "type": "ui_button",
+    "z": "tab_floattwin_operations",
+    "name": "Trip Inverter Button",
+    "group": "ui_group_controls",
+    "order": 4,
+    "width": 3,
+    "height": 1,
+    "passthru": false,
+    "label": "\u26a1 Trip Inverter",
+    "tooltip": "Simulate central inverter station trip",
+    "color": "#ffffff",
+    "bgcolor": "#ea580c",
+    "icon": "fa-bolt",
+    "payload": "{\"action\": \"trip_inverter\", \"reason\": \"Node-RED Dashboard Trip\"}",
+    "payloadType": "json",
+    "topic": "topic",
+    "topicType": "msg",
+    "x": 160,
+    "y": 420,
+    "wires": [
+      [
+        "http_post_faults"
+      ]
+    ]
+  },
+  {
+    "id": "ui_btn_reset_inverter",
+    "type": "ui_button",
+    "z": "tab_floattwin_operations",
+    "name": "Reset Inverter Button",
+    "group": "ui_group_controls",
+    "order": 5,
+    "width": 3,
+    "height": 1,
+    "passthru": false,
+    "label": "\u2713 Reset Inverter",
+    "tooltip": "Clear inverter trip condition",
+    "color": "#ffffff",
+    "bgcolor": "#2563eb",
+    "icon": "fa-check",
+    "payload": "{\"action\": \"reset_inverter\"}",
+    "payloadType": "json",
+    "topic": "topic",
+    "topicType": "msg",
+    "x": 160,
+    "y": 460,
+    "wires": [
+      [
+        "http_post_faults"
+      ]
+    ]
+  },
+  {
+    "id": "http_post_faults",
+    "type": "http request",
+    "z": "tab_floattwin_operations",
+    "name": "POST /api/simulation/faults",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://127.0.0.1:8000/api/simulation/faults",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "authType": "",
+    "senderr": false,
+    "headers": [
+      {
+        "keyType": "other",
+        "keyValue": "Content-Type",
+        "valueType": "other",
+        "valueValue": "application/json"
+      }
+    ],
+    "x": 490,
+    "y": 420,
+    "wires": [
+      [
+        "debug_server_op_res"
+      ]
+    ]
+  },
+  {
+    "id": "ui_btn_monsoon",
+    "type": "ui_button",
+    "z": "tab_floattwin_operations",
+    "name": "Monsoon Storm Preset Button",
+    "group": "ui_group_weather",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "label": "\u26c8 Preset: Monsoon Storm (0 kW / Rain)",
+    "tooltip": "Apply severe monsoon microclimate conditions",
+    "color": "#ffffff",
+    "bgcolor": "#0284c7",
+    "icon": "fa-cloud",
+    "payload": "",
+    "payloadType": "str",
+    "topic": "topic",
+    "topicType": "msg",
+    "x": 180,
+    "y": 540,
+    "wires": [
+      [
+        "http_post_monsoon"
+      ]
+    ]
+  },
+  {
+    "id": "http_post_monsoon",
+    "type": "http request",
+    "z": "tab_floattwin_operations",
+    "name": "POST /api/simulation/weather/preset (monsoon_storm)",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://127.0.0.1:8000/api/simulation/weather/preset?name=monsoon_storm",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 560,
+    "y": 540,
+    "wires": [
+      [
+        "debug_server_op_res"
+      ]
+    ]
+  },
+  {
+    "id": "ui_btn_clear_sky",
+    "type": "ui_button",
+    "z": "tab_floattwin_operations",
+    "name": "Clear Sky Noon Preset Button",
+    "group": "ui_group_weather",
+    "order": 2,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "label": "\u2600\ufe0f Preset: Clear Noon Peak STC",
+    "tooltip": "Apply clear sunny STC conditions (1000 W/m\u00b2)",
+    "color": "#ffffff",
+    "bgcolor": "#d97706",
+    "icon": "fa-sun-o",
+    "payload": "",
+    "payloadType": "str",
+    "topic": "topic",
+    "topicType": "msg",
+    "x": 170,
+    "y": 600,
+    "wires": [
+      [
+        "http_post_clear_sky"
+      ]
+    ]
+  },
+  {
+    "id": "http_post_clear_sky",
+    "type": "http request",
+    "z": "tab_floattwin_operations",
+    "name": "POST /api/simulation/weather/preset (clear_noon)",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://127.0.0.1:8000/api/simulation/weather/preset?name=clear_noon",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 550,
+    "y": 600,
+    "wires": [
+      [
+        "debug_server_op_res"
+      ]
+    ]
+  },
+  {
+    "id": "ui_btn_delete_weather",
+    "type": "ui_button",
+    "z": "tab_floattwin_operations",
+    "name": "Clear Weather Override Button",
+    "group": "ui_group_weather",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "label": "\ud83d\udd04 Restore Natural Diurnal Cycle",
+    "tooltip": "Clear overrides and resume realistic diurnal sun curve",
+    "color": "#ffffff",
+    "bgcolor": "#475569",
+    "icon": "fa-undo",
+    "payload": "",
+    "payloadType": "str",
+    "topic": "topic",
+    "topicType": "msg",
+    "x": 190,
+    "y": 660,
+    "wires": [
+      [
+        "http_delete_weather"
+      ]
+    ]
+  },
+  {
+    "id": "http_delete_weather",
+    "type": "http request",
+    "z": "tab_floattwin_operations",
+    "name": "DELETE /api/simulation/weather",
+    "method": "DELETE",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://127.0.0.1:8000/api/simulation/weather",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 500,
+    "y": 660,
+    "wires": [
+      [
+        "debug_server_op_res"
+      ]
+    ]
+  },
+  {
+    "id": "mqtt_sub_telemetry_dash",
+    "type": "mqtt in",
+    "z": "tab_floattwin_operations",
+    "name": "MQTT In: floattwin/farm01/telemetry",
+    "topic": "floattwin/farm01/telemetry",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "broker_mosquitto_local",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "x": 180,
+    "y": 760,
+    "wires": [
+      [
+        "func_telemetry_split"
+      ]
+    ]
+  },
+  {
+    "id": "func_telemetry_split",
+    "type": "function",
+    "z": "tab_floattwin_operations",
+    "name": "Split Gauges (Power, Irradiance, Temp)",
+    "func": "const p = msg.payload || {};\nconst power = { payload: typeof p.ac_power_kw === 'number' ? p.ac_power_kw : (p.generation_kw || 0.0) };\nconst irr = { payload: typeof p.solar_irradiance_w_m2 === 'number' ? p.solar_irradiance_w_m2 : (p.irradiance_w_m2 || 0.0) };\nconst temp = { payload: typeof p.solar_panel_temperature_c === 'number' ? p.solar_panel_temperature_c : (p.cell_temperature_c || 25.0) };\nreturn [power, irr, temp];",
+    "outputs": 3,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "x": 500,
+    "y": 760,
+    "wires": [
+      [
+        "ui_gauge_ac_power"
+      ],
+      [
+        "ui_gauge_irradiance"
+      ],
+      [
+        "ui_gauge_cell_temp"
+      ]
+    ]
+  },
+  {
+    "id": "ui_gauge_ac_power",
+    "type": "ui_gauge",
+    "z": "tab_floattwin_operations",
+    "name": "AC Generation Gauge",
+    "group": "ui_group_telemetry",
+    "order": 1,
+    "width": 6,
+    "height": 4,
+    "gtype": "gage",
+    "title": "AC Power Generation",
+    "label": "kW",
+    "format": "{{value | number:1}} kW",
+    "min": 0,
+    "max": 120,
+    "colors": [
+      "#ca8a04",
+      "#16a34a",
+      "#22c55e"
+    ],
+    "seg1": "20",
+    "seg2": "80",
+    "diff": false,
+    "className": "",
+    "x": 840,
+    "y": 720,
+    "wires": []
+  },
+  {
+    "id": "ui_gauge_irradiance",
+    "type": "ui_gauge",
+    "z": "tab_floattwin_operations",
+    "name": "Irradiance Gauge",
+    "group": "ui_group_telemetry",
+    "order": 2,
+    "width": 6,
+    "height": 4,
+    "gtype": "gage",
+    "title": "Solar Irradiance",
+    "label": "W/m\u00b2",
+    "format": "{{value | number:0}} W/m\u00b2",
+    "min": 0,
+    "max": 1200,
+    "colors": [
+      "#3b82f6",
+      "#eab308",
+      "#ea580c"
+    ],
+    "seg1": "400",
+    "seg2": "800",
+    "diff": false,
+    "className": "",
+    "x": 830,
+    "y": 760,
+    "wires": []
+  },
+  {
+    "id": "ui_gauge_cell_temp",
+    "type": "ui_gauge",
+    "z": "tab_floattwin_operations",
+    "name": "Panel Temperature Gauge",
+    "group": "ui_group_telemetry",
+    "order": 3,
+    "width": 6,
+    "height": 4,
+    "gtype": "gage",
+    "title": "Solar Module Temp",
+    "label": "\u00b0C",
+    "format": "{{value | number:1}} \u00b0C",
+    "min": 0,
+    "max": 80,
+    "colors": [
+      "#06b6d4",
+      "#eab308",
+      "#dc2626"
+    ],
+    "seg1": "35",
+    "seg2": "55",
+    "diff": false,
+    "className": "",
+    "x": 850,
+    "y": 800,
+    "wires": []
+  },
+  {
+    "id": "debug_server_op_res",
+    "type": "debug",
+    "z": "tab_floattwin_operations",
+    "name": "Server API Response",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload.status",
+    "statusType": "auto",
+    "x": 830,
+    "y": 340,
     "wires": []
   }
 ]
