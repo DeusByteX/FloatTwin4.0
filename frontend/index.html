@@ -1828,9 +1828,15 @@
       try {
         const res = await fetch('/api/simulation/weather/live', { method: 'POST' });
         const data = await res.json();
-        if (res.ok && data.status === 'success') {
-          const lv = data.live_data;
-          alert(`🛰️ Live Omkareshwar Reservoir Weather Synchronized!\n\n• Location: ${data.location}\n• Irradiance: ${lv.solar_irradiance_w_m2} W/m²\n• Ambient Temp: ${lv.ambient_temperature_c} °C\n• Wind Speed: ${lv.wind_speed_m_s} m/s\n• Relative Humidity: ${lv.relative_humidity_pct}%\n• Cloud Cover: ${lv.cloud_cover_pct}%\n\nThe 3D Digital Twin solar engine & microclimate have synchronized with real-world reservoir satellite telemetry.`);
+        if (res.ok && (data.status === 'live_weather_applied' || data.status === 'success')) {
+          const lv = data.live_readings || data.live_data || {};
+          const irr = lv.irradiance_w_m2 != null ? lv.irradiance_w_m2 : lv.solar_irradiance_w_m2;
+          const temp = lv.temperature_c != null ? lv.temperature_c : lv.ambient_temperature_c;
+          const wind = lv.wind_speed_m_s != null ? lv.wind_speed_m_s : 0;
+          const hum = lv.humidity_pct != null ? lv.humidity_pct : lv.relative_humidity_pct;
+          const cloud = lv.cloud_cover_pct != null ? lv.cloud_cover_pct : 0;
+          const pwr = data.resulting_ac_power_kw ? `${data.resulting_ac_power_kw.toFixed(1)} kW` : 'Updated';
+          alert(`🛰️ Live Omkareshwar Reservoir Weather Synchronized!\n\n• Reservoir: ${data.reservoir || 'Omkareshwar Reservoir (22.24°N, 76.15°E)'}\n• Solar Irradiance: ${irr} W/m²\n• Ambient Temp: ${temp} °C\n• Wind Speed: ${wind} m/s\n• Relative Humidity: ${hum}%\n• Cloud Cover: ${cloud}%\n• Active AC Output: ${pwr}\n\nThe 3D Digital Twin solar engine & microclimate have synchronized with real-world reservoir satellite telemetry.`);
         } else {
           alert('Failed to connect to Open-Meteo live satellite weather API: ' + (data.detail || 'Network error'));
         }
