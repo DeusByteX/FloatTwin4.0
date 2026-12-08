@@ -13,3 +13,5 @@ node_modules/
 mqtt/node_modules/
 node_red/.config.*
 node_red/.sessions.json
+node_red/.flows.json.backup
+rendered_twin_preview.png

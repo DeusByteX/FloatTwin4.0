@@ -1,171 +1,168 @@
-# FloatTwin 4.0: Intelligent Cyber-Physical Digital Twin for Floating Solar PV Farms
+<div align="center">
 
-[![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Industry 4.0](https://img.shields.io/badge/Domain-Industry%204.0-orange.svg)]()
-[![Digital Twin](https://img.shields.io/badge/Twin-Cyber--Physical%20Synchronized-green.svg)]()
+# FloatTwin 4.0
 
-FloatTwin 4.0 is an end-to-end, reproducible, simulation-driven Industry 4.0 Digital Twin framework designed for real-time monitoring, thermodynamic and electrical performance modeling, anomaly detection, and predictive maintenance recommendations for Floating Photovoltaic (FPV) solar farms.
+**Cyber-Physical Digital Twin & IIoT SCADA Platform for Floating Solar PV Farms**
+
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Three.js](https://img.shields.io/badge/3D%20Twin-Three.js%20WebGL-000000?logo=threedotjs&logoColor=white)](https://threejs.org/)
+[![MQTT](https://img.shields.io/badge/IIoT-MQTT%20%7C%20Node--RED-8F0000?logo=nodered&logoColor=white)](https://nodered.org/)
+[![RAMI 4.0](https://img.shields.io/badge/Architecture-RAMI%204.0-0284C7)](#-system-architecture)
+[![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B.svg)](LICENSE)
+
+*An end-to-end Industry 4.0 Digital Twin integrating multi-physics FPV modeling, real-time 3D WebGL visualization, MQTT/Node-RED SCADA orchestration, autonomous drone thermography, and ML-driven predictive maintenance.*
+
+</div>
 
 ---
 
-## 1. System Architecture
+## Visual Showcase
 
-```text
-+-----------------------------------------------------------------------------------+
-|                            PHYSICAL ASSET SIMULATION                              |
-|   - 100 kWp Floating PV Array (200 x 500 Wp Monocrystalline modules)              |
-|   - Synthetic Environmental Generator (G, T_ambient, T_water, Wind, Humidity)     |
-|   - PV Mathematical Model + Water Evaporative / Heat-sink Thermal Correction      |
-|   - Inverter DC/AC Model & Clipping Behavior                                      |
-+-----------------------------------------+-----------------------------------------+
-                                          |
-                                          v (JSON Telemetry)
-+-----------------------------------------------------------------------------------+
-|                         COMMUNICATION & ROUTING (MQTT)                            |
-|   - Eclipse Mosquitto Message Broker                                              |
-|   - Standardized Topic Namespace: floattwin/farm01/{environment,electrical,...}   |
-+-----------------------------------------+-----------------------------------------+
-                                          |
-                                          v
-+-----------------------------------------------------------------------------------+
-|                      TELEMETRY ORCHESTRATION (NODE-RED)                           |
-|   - Ingestion, Validation, Schema Enforcement, Payload Sanitization               |
-|   - Multi-path Routing to Persistent Storage & State Engine                       |
-+--------------------+------------------------------------+-------------------------+
-                     |                                    |
-                     v                                    v
-+-----------------------------------+    +------------------------------------------+
-|     TIME-SERIES PERSISTENCE       |    |         DIGITAL TWIN ENGINE              |
-|  - InfluxDB Telemetry Storage     |    |  - Real-time Virtual Asset Synchronizer  |
-|  - Downsampled historical metrics |    |  - Telemetry Freshness & Stale Detector  |
-|  - SQLite & CSV local fallback    |    |  - Derived KPIs (PR, Delta T, Delta P)   |
-|                                   |    |  - REST Diagnostics API (FastAPI)        |
-+--------------------+--------------+    +--------------------+---------------------+
-                     |                                        |
-                     |                                        v
-                     |                   +------------------------------------------+
-                     |                   |     DECISION & ANOMALY ENGINE            |
-                     |                   |  - Explainable Rule-Based Diagnostics    |
-                     |                   |  - Scikit-learn Isolation Forest ML      |
-                     |                   |  - Contextual Maintenance Recommender    |
-                     |                   +--------------------+---------------------+
-                     |                                        |
-                     +-------------------+--------------------+
-                                         |
-                                         v
-+-----------------------------------------------------------------------------------+
-|                    INDUSTRIAL MONITORING INTERFACE (GRAFANA)                      |
-|   - Dashboard 1: Farm Overview & Key Performance Indicators                       |
-|   - Dashboard 2: Environmental Telemetry & Reservoir Meteorological Tracking     |
-|   - Dashboard 3: Electrical Generation, Array Curves & Inverter Clipping         |
-|   - Dashboard 4: Digital Twin Synchronization, Latency & State Diagnostics       |
-|   - Dashboard 5: Intelligent Decision-Making & Predictive Maintenance Alerts     |
-+-----------------------------------------------------------------------------------+
+| Solar Noon Peak Generation | Dawn Golden-Hour Diurnal Cycle |
+| :---: | :---: |
+| ![FloatTwin 3D Digital Twin - Solar Noon](docs/assets/screenshots/rendered_clean_sun_noon.png) | ![FloatTwin 3D Digital Twin - Dawn](docs/assets/screenshots/rendered_clean_sun_dawn.png) |
+
+---
+
+## Key Capabilities
+
+| Domain | Implemented Engineering Features |
+| :--- | :--- |
+| **Multi-Physics FPV Simulation** | 100 kWp floating array (`200 × 500 Wp` monocrystalline modules across 4 pontoon platforms), single-diode PV electrical model, NOCT evaporative water-cooling offset ($\Delta T \approx -5.2\,^\circ\text{C}$, $+13.4\%$ aggregate plant gain), and hydrodynamic wave heave/pitch/roll motion. |
+| **Real-Time 3D Digital Twin** | Interactive Three.js WebGL scene featuring dynamic diurnal Sun & Moon celestial cycles, animated Gerstner-style reservoir water, instanced 200-panel thermal/fault status colors, 33 kV onshore substation, and an autonomous FLIR thermal inspection drone. |
+| **IIoT & SCADA Middleware** | Local Mosquitto-compatible MQTT broker (`:1883`) streaming `floattwin/farm01/#` topics into Node-RED (`:1880/ui/`) for schema validation, InfluxDB line-protocol formatting, and bidirectional SCADA operator controls. |
+| **Predictive Maintenance & AI** | Unsupervised `IsolationForest` anomaly detection, explainable rule-based decision engine, dust/soiling & hotspot fault injection scenarios, and automated maintenance dispatch recommendations. |
+| **RAMI 4.0 Alignment** | Full vertical & lifecycle mapping across Asset, Integration, Communication, Information, Functional, and Business layers. See [`FloatTwin_Industry4.0_Project_Documentation.docx`](FloatTwin_Industry4.0_Project_Documentation.docx). |
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Physical["Physical Asset Simulation (Python)"]
+        ENV["Environment & Diurnal Cycle"]
+        PV["Single-Diode PV + NOCT Cooling"]
+        INV["Inverter & MPPT Clipping"]
+        ENV --> PV --> INV
+    end
+
+    subgraph Comm["IIoT Communication"]
+        MQTT["MQTT Broker (:1883)<br/>floattwin/farm01/#"]
+    end
+
+    subgraph Edge["SCADA & Edge Orchestration"]
+        NR["Node-RED (:1880)<br/>Validation & Line Protocol"]
+        NRUI["Node-RED SCADA HMI<br/>(:1880/ui)"]
+    end
+
+    subgraph Core["Digital Twin & Analytics (:8000)"]
+        API["FastAPI Backend & WebSockets"]
+        TWIN["Stateful Twin Synchronizer"]
+        ML["Decision Engine & IsolationForest"]
+        DB["SQLite / InfluxDB Historian"]
+        API <--> TWIN --> ML
+        TWIN --> DB
+    end
+
+    subgraph UI["Presentation"]
+        WEB["3D WebGL Digital Twin<br/>(Three.js + Telemetry HUD)"]
+        GRAF["Grafana Dashboards"]
+    end
+
+    INV -->|JSON Telemetry| MQTT
+    MQTT --> NR
+    NR --> NRUI
+    NRUI -->|REST Control| API
+    MQTT --> API
+    API -->|WS / REST| WEB
+    DB --> GRAF
 ```
 
 ---
 
-## 2. Directory Structure
-
-```text
-FloatTwin-4.0/
-├── config/                  # Declarative YAML configurations
-│   ├── simulation.yaml      # Farm, PV, inverter, thermal & anomaly thresholds
-│   ├── mqtt.yaml            # Broker addresses, topic namespace & QoS levels
-│   └── database.yaml        # InfluxDB buckets & retention policies
-├── simulation/              # Physics and environmental generation engine
-│   ├── environment.py       # Diurnal irradiance, ambient & water temperature model
-│   ├── solar_model.py       # PV DC power, cell temperature, water thermal cooling
-│   ├── inverter.py          # Inverter efficiency curves, MPPT clipping
-│   ├── scenarios.py         # 10 reproducible fault & degradation scenario injectors
-│   └── simulator.py         # Core simulation coordinator
-├── mqtt/                    # Asynchronous messaging layer
-│   ├── schemas.py           # Pydantic JSON telemetry validation schemas
-│   ├── publisher.py         # Resilient MQTT telemetry publisher
-│   └── subscriber.py        # MQTT telemetry subscriber
-├── digital_twin/            # Stateful Cyber-Physical Twin Engine
-│   ├── twin_model.py        # In-memory virtual asset state representation
-│   ├── state_manager.py     # Freshness, stale detector & synchronization logic
-│   ├── synchronization.py   # Synchronizer daemon
-│   └── api.py               # FastAPI diagnostic & health endpoints
-├── node_red/                # Node-RED orchestration
-│   ├── flows.json           # Importable production flows for Node-RED
-│   └── README.md            # Import and setup instructions
-├── analytics/               # Analytics & machine learning layer
-│   ├── decision_engine.py   # Rule-based explainable decision-making engine
-│   ├── anomaly_detection.py # Isolation Forest unsupervised anomaly detector
-│   └── metrics.py           # PR, capacity factor, RMSE, F1-score evaluation
-├── database/                # Time-series persistence
-│   ├── influx_client.py     # InfluxDB writer/reader with batching
-│   ├── local_store.py       # SQLite & CSV fallback persistence
-│   ├── init/                # Database initialization scripts
-│   └── queries/             # Sample Flux / InfluxQL analytical queries
-├── grafana/                 # Industrial visualization suite
-│   ├── dashboards/          # 5 JSON dashboard definitions
-│   └── provisioning/        # Automatic data source & dashboard provisioning
-├── experiments/             # Research experiment runner & data exports
-│   ├── runner.py            # Automated runner for 10 scientific experiments
-│   ├── results/             # Raw experiment data
-│   └── exports/             # CSV and statistical artifacts
-├── research/                # IEEE research publication materials
-│   ├── manuscript.tex       # IEEE conference template manuscript
-│   ├── references.bib       # Peer-reviewed bibliography
-│   ├── literature_review.md # Comprehensive FPV literature review
-│   ├── research_gap.md      # Identified research gap
-│   ├── methodology.md       # Twin framework methodology
-│   ├── results_analysis.md  # Detailed experimental discussion
-│   └── figures/             # High-resolution publication graphs
-├── tests/                   # Automated pytest verification suite
-│   ├── unit/                # Unit tests for models, math, and schemas
-│   ├── integration/         # MQTT, Twin, and persistence integration
-│   └── end_to_end/          # Full-system lifecycle tests
-├── docs/                    # Complete technical documentation
-│   ├── architecture.md      # Detailed component architecture
-│   ├── installation.md      # Step-by-step setup guide for Windows
-│   ├── user_manual.md       # Operational user guide
-│   ├── troubleshooting.md   # Diagnostic & resolution matrix
-│   ├── testing.md           # Test suite execution guide
-│   └── API.md               # REST & MQTT topic API specifications
-├── scripts/                 # Windows PowerShell execution scripts
-│   ├── setup.ps1            # Environment initial setup
-│   ├── start.ps1            # Application startup launcher
-│   ├── stop.ps1             # Graceful shutdown script
-│   ├── test.ps1             # Pytest automated test runner
-│   └── demo.ps1             # Full autonomous demo execution
-├── docker-compose.yml       # Production container orchestration
-├── requirements.txt         # Pinned Python package dependencies
-├── .env.example             # Sample environment variables
-├── DEVELOPMENT_LOG.md       # Chronological development log
-├── VERSION_STATUS.md        # Milestone verification status
-└── CHANGELOG.md             # Formal release changelog
-```
-
----
-
-## 3. Quick Start (Windows)
+## Quick Start (Windows)
 
 ### Prerequisites
-- Python 3.11+
-- Git
+- **Python 3.11+**
+- **Node.js 18+** (for embedded MQTT broker & Node-RED SCADA)
 
-### 1. Setup Virtual Environment
+### Option 1: One-Click Desktop Launcher (Recommended)
+Run [`launch_floattwin.bat`](launch_floattwin.bat) or start via Python:
 ```powershell
+.\.venv\Scripts\python.exe app_desktop.py
+```
+This automatically starts the **MQTT Broker (`:1883`)**, **Node-RED SCADA (`:1880`)**, and **FastAPI + 3D Digital Twin (`:8000`)**, and opens the live web interface.
+
+### Option 2: Manual Setup & Verification
+```powershell
+# 1. Create virtual environment & install dependencies
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 2. Run the automated unit test suite
+.\.venv\Scripts\pytest tests/unit/ -v
+
+# 3. Start the simulation & FastAPI backend
+.\.venv\Scripts\python.exe main.py
 ```
 
-### 2. Run Automated Test Suite
-```powershell
-.\.venv\Scripts\python.exe -m pytest -v
-```
+### Live Service Endpoints
 
-### 3. Run FloatTwin Simulator & Digital Twin
-```powershell
-.\.venv\Scripts\python.exe -m simulation.simulator --scenario normal --duration 60
+| Service | URL | Purpose |
+| :--- | :--- | :--- |
+| **3D Digital Twin & Telemetry UI** | `http://127.0.0.1:8000/` | Interactive WebGL plant, weather scenarios & KPIs |
+| **FastAPI Interactive API Docs** | `http://127.0.0.1:8000/docs` | Swagger / OpenAPI endpoints for simulation & faults |
+| **Node-RED SCADA Dashboard** | `http://127.0.0.1:1880/ui/` | Operator gauges, inverter trip & weather overrides |
+| **Node-RED Flow Editor** | `http://127.0.0.1:1880/` | Visual IIoT ingestion, validation & routing flows |
+| **MQTT Telemetry Broker** | `127.0.0.1:1883` | Pub/Sub telemetry stream (`floattwin/farm01/#`) |
+
+---
+
+## Repository Structure
+
+```text
+FloatTwin4.0/
+├── app_desktop.py               # Unified desktop & multi-service launcher
+├── main.py                      # FastAPI + simulation entry point
+├── launch_floattwin.bat         # One-click Windows startup script
+├── docker-compose.yml           # Containerized Mosquitto, InfluxDB, Node-RED & Grafana
+├── config/                      # YAML configurations (simulation, mqtt, database)
+├── simulation/                  # Physics models (environment, solar PV, inverter, scenarios)
+├── digital_twin/                # Stateful twin engine, synchronization & FastAPI routes
+├── frontend/                    # Three.js 3D Digital Twin & responsive web dashboard
+├── mqtt/                        # Embedded broker, Pydantic schemas, publisher & subscriber
+├── node_red/                    # Production Node-RED SCADA flows (flows.json)
+├── analytics/                   # Rule-based decision engine & IsolationForest ML detector
+├── database/                    # InfluxDB v2 client & SQLite local fallback historian
+├── grafana/                     # Pre-provisioned Grafana monitoring dashboards
+├── experiments/                 # Automated scientific experiment runner & CSV exports
+├── research/                    # IEEE manuscript, bibliography & methodology notes
+├── tests/                       # Unit, integration & end-to-end pytest suites
+└── docs/
+    ├── architecture/            # System, 3D twin, MQTT, database & state model specs
+    ├── guides/                  # API, Docker, Node-RED, Grafana & user manuals
+    ├── reports/                 # Test reports, benchmarks & development logs
+    └── assets/screenshots/      # Rendered 3D Digital Twin visual previews
 ```
 
 ---
 
-## 4. Scientific Disclaimer
-This software platform is an Industry 4.0 simulation and digital twin framework. Simulated measurements are generated through validated physical models and stochastic environmental models. They are distinctly identified in all schemas (`source_type: "simulated"`).
+## Documentation
+
+* **Industry 4.0 Showcase Report (Word)**: [`FloatTwin_Industry4.0_Project_Documentation.docx`](FloatTwin_Industry4.0_Project_Documentation.docx)
+* **Architecture Specs**: [`docs/architecture/`](docs/architecture/) (`FINAL_SYSTEM_ARCHITECTURE.md`, `3D_DIGITAL_TWIN_DESIGN.md`, `SIMULATION_MODEL.md`, `MQTT_ARCHITECTURE.md`)
+* **Setup & Operations Guides**: [`docs/guides/`](docs/guides/) (`API_DOCUMENTATION.md`, `NODERED_SETUP.md`, `DOCKER_SETUP.md`, `PROJECT_USER_MANUAL.md`)
+* **Verification & Test Reports**: [`docs/reports/`](docs/reports/) (`FINAL_TEST_REPORT.md`, `PERFORMANCE_ANALYSIS.md`)
+* **Release History**: [`CHANGELOG.md`](CHANGELOG.md)
+
+---
+
+## Scientific Disclaimer
+
+This platform is an Industry 4.0 cyber-physical simulation and digital twin framework. Telemetry values are generated from validated photovoltaic, thermodynamic, and stochastic environmental models and are explicitly tagged as simulated (`source_type: "simulated"`).
+
+## License
+
+Released under the [MIT License](LICENSE).
